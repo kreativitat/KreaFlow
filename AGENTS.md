@@ -7,6 +7,7 @@ KreaFlow is a Dolibarr module combining a React/Vite PWA with native PHP synchro
 - `test/` and `tests/`: synchronization and mobile regression suites. Native integration requires a disposable Dolibarr environment; never run fixtures against production.
 - Validation: `npm --prefix app ci`, `npm --prefix app run build`, `python3 tools/check_publication.py`, Gitleaks history scan, and targeted PHP scripts. Integration usage is in `docs/invoice-sync-recovery.md`.
 - Require native permissions and active-company ownership before reads, writes or network access. Preserve exact monetary plans, native invoice/payment lifecycle, advisory locks and retry evidence.
+- Inter-entity exact-stock conversion defaults an absent package count to one package; invalid or ambiguous counts still fail. Movement ID zero records that default. See `docs/property-stock.md`.
 - Configure store mappings, stock-forecast allowlist, kitchen station IDs and weather coordinates explicitly. See `PUBLICATION.md`; no customer deployment defaults are distributed.
 - Preserve responsive layouts at 320px, input fonts of at least 16px on phones, accessible focus and existing date-picker behavior. Design reference: `docs/design-system.md`.
 - Keep credentials, private configuration, production records, audit captures, logs and release ZIPs outside Git. Use synthetic fixtures and example.invalid destinations.

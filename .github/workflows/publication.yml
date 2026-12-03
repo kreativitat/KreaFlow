@@ -64,6 +64,7 @@ jobs:
           php tests/run_forecast_calculation_tests.php
           php tests/run_kitchen_tests.php
           php test/invoice_precision_test.php
+          php test/property_stock_conversion_test.php
           php test/paid_invoice_cancellation_test.php
   frontend:
     name: Frontend build

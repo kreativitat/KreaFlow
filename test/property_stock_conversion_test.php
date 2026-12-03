@@ -63,6 +63,8 @@ $movements = array(
 );
 $plan = ZSPropertyStockService::buildLinePlan($line, $movements, $rule);
 assertPropertyStockSame('2', $plan['package_count'], 'source property is preserved as the package count');
+assertPropertyStockSame(9001, $plan['property_movement_id'], 'recorded package counts retain their original source movement identity');
+assertPropertyStockSame(false, $plan['package_count_defaulted'], 'recorded package counts are distinguished from defaults');
 assertPropertyStockSame('10', $plan['units_per_package'], 'the BOM output quantity defines destination units per package');
 assertPropertyStockSame('20', $plan['target_units'], 'package count is multiplied by the BOM output quantity');
 assertPropertyStockSame(7250, $plan['fk_product_input'], 'the destination purchase product remains the stock input');
@@ -101,9 +103,86 @@ $namedPlan = ZSPropertyStockService::buildLinePlan($line, $namedMovement, $named
 assertPropertyStockSame('10', $namedPlan['target_units'], 'decoded normalized property name is a safe fallback when store IDs differ');
 assertPropertyStockSame('NÚMERO   EMBALAGENS', $namedPlan['property_name'], 'the immutable plan preserves the decoded source movement property label');
 
-assertPropertyStockThrows(static function () use ($line, $rule) {
-	ZSPropertyStockService::buildLinePlan($line, array(), $rule);
-}, 'configured lines without source property evidence fail closed');
+$missingLinkLine = $line;
+unset($missingLinkLine['uid_propriedade']);
+$zeroLinkLine = $line;
+$zeroLinkLine['uid_propriedade'] = 0;
+$unrelatedMovements = array_merge($movements, array(
+	array('id' => 0, 'idpropriedade' => 3, 'valor_propriedade' => '8'),
+));
+$fallbackCases = array(
+	'missing line property link' => array($missingLinkLine, $unrelatedMovements),
+	'zero line property link' => array($zeroLinkLine, $unrelatedMovements),
+	'linked movement absent' => array($line, array()),
+	'linked configured property absent' => array($line, array(
+		array('id' => 9001, 'idpropriedade' => 99, 'valor_propriedade' => '9'),
+	)),
+	'blank package count' => array($line, array(
+		array('id' => 9001, 'idpropriedade' => 3, 'valor_propriedade' => ''),
+	)),
+	'whitespace package count' => array($line, array(
+		array('id' => 9001, 'idpropriedade' => 3, 'valor_propriedade' => " \t "),
+	)),
+	'null package count' => array($line, array(
+		array('id' => 9001, 'idpropriedade' => 3, 'valor_propriedade' => null),
+	)),
+	'missing package count value' => array($line, array(
+		array('id' => 9001, 'idpropriedade' => 3),
+	)),
+);
+foreach ($fallbackCases as $fallbackLabel => $fallbackInput) {
+	$fallbackPlan = ZSPropertyStockService::buildLinePlan($fallbackInput[0], $fallbackInput[1], $rule);
+	assertPropertyStockSame('1', $fallbackPlan['package_count'], $fallbackLabel . ' defaults to one package');
+	assertPropertyStockSame('10', $fallbackPlan['target_units'], $fallbackLabel . ' uses one BOM output quantity independently of purchased weight');
+	assertPropertyStockSame(0, $fallbackPlan['property_movement_id'], $fallbackLabel . ' records no invented source movement identity');
+	assertPropertyStockSame(true, $fallbackPlan['package_count_defaulted'], $fallbackLabel . ' exposes the default audit flag');
+}
+foreach (array('0', '-1', '1.5', 'not-a-number') as $invalidCount) {
+	assertPropertyStockThrows(static function () use ($line, $movements, $rule, $invalidCount) {
+		$invalid = $movements;
+		$invalid[0]['valor_propriedade'] = $invalidCount;
+		ZSPropertyStockService::buildLinePlan($line, $invalid, $rule);
+	}, 'recorded invalid package count ' . $invalidCount . ' is rejected instead of defaulting');
+}
+foreach (array(false, true, array('1'), (object) array('value' => '1')) as $invalidCountIndex => $invalidCount) {
+	assertPropertyStockThrows(static function () use ($line, $movements, $rule, $invalidCount) {
+		$invalid = $movements;
+		$invalid[0]['valor_propriedade'] = $invalidCount;
+		ZSPropertyStockService::buildLinePlan($line, $invalid, $rule);
+	}, 'malformed package count type case ' . ($invalidCountIndex + 1) . ' is rejected instead of defaulting');
+}
+assertPropertyStockThrows(static function () use ($line, $movements, $rule) {
+	$invalid = $line;
+	$invalid['uid_propriedade'] = -1;
+	ZSPropertyStockService::buildLinePlan($invalid, $movements, $rule);
+}, 'negative source movement identity is rejected instead of defaulting');
+foreach (array('9001-invalid', '1.5', array(9001), false, true) as $invalidLinkIndex => $invalidLink) {
+	assertPropertyStockThrows(static function () use ($line, $movements, $rule, $invalidLink) {
+		$invalid = $line;
+		$invalid['uid_propriedade'] = $invalidLink;
+		ZSPropertyStockService::buildLinePlan($invalid, $movements, $rule);
+	}, 'malformed source movement identity case ' . ($invalidLinkIndex + 1) . ' is rejected instead of defaulting');
+}
+$invalidDefaultPlan = ZSPropertyStockService::buildLinePlan($zeroLinkLine, array(), $rule);
+$invalidDefaultPlan['package_count'] = '2';
+$invalidDefaultPlan['target_units'] = '20';
+$planGuardService = new ZSPropertyStockService(null);
+assertPropertyStockSame(false, $planGuardService->savePlan(1, 1, 1, $invalidDefaultPlan, 1), 'plan persistence rejects a two-package default before database access');
+assertPropertyStockSame('A missing source property movement must use the one-package default.', $planGuardService->error, 'plan persistence explains why a default cannot claim multiple packages');
+foreach (array('fk_bom', 'fk_bom_line', 'fk_product_output') as $invalidBomField) {
+	assertPropertyStockThrows(static function () use ($zeroLinkLine, $rule, $invalidBomField) {
+		$invalidRule = $rule;
+		$invalidRule[$invalidBomField] = 0;
+		ZSPropertyStockService::buildLinePlan($zeroLinkLine, array(), $invalidRule);
+	}, 'one-package default still rejects missing ' . $invalidBomField);
+}
+foreach (array('0', '-1', 'not-a-number') as $invalidBomQuantity) {
+	assertPropertyStockThrows(static function () use ($zeroLinkLine, $rule, $invalidBomQuantity) {
+		$invalidRule = $rule;
+		$invalidRule['units_per_package'] = $invalidBomQuantity;
+		ZSPropertyStockService::buildLinePlan($zeroLinkLine, array(), $invalidRule);
+	}, 'one-package default still rejects invalid BOM output quantity ' . $invalidBomQuantity);
+}
 assertPropertyStockThrows(static function () use ($line, $movements, $rule) {
 	$invalid = $movements;
 	$invalid[0]['valor_propriedade'] = '1.5';
