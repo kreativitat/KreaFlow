@@ -435,17 +435,25 @@ class ZSPropertyStockService
 	/**
 	 * Build the exact stock plan for one source sale line.
 	 *
+	 * Missing package counts default to one package. Movement ID zero records
+	 * that default without inventing a source property movement.
+	 *
 	 * @param array $line ZoneSoft sale line
 	 * @param array $movements Header movimentospropriedades rows
 	 * @param array $rule Active destination rule
 	 * @return array Exact plan
-	 * @throws InvalidArgumentException On missing, ambiguous, or invalid source evidence
+	 * @throws InvalidArgumentException On ambiguous or invalid source evidence
 	 */
 	public static function buildLinePlan(array $line, array $movements, array $rule)
 	{
-		$lineMovementId = (int) ($line['uid_propriedade'] ?? 0);
-		if ($lineMovementId <= 0) {
-			throw new InvalidArgumentException('The configured stock property is missing from the source invoice line.');
+		$rawLineMovementId = $line['uid_propriedade'] ?? 0;
+		if ($rawLineMovementId !== '' && (!is_scalar($rawLineMovementId) || is_bool($rawLineMovementId)
+			|| !preg_match('/^-?[0-9]+$/D', (string) $rawLineMovementId))) {
+			throw new InvalidArgumentException('The source invoice line contains an invalid stock property link.');
+		}
+		$lineMovementId = (int) $rawLineMovementId;
+		if ($lineMovementId < 0) {
+			throw new InvalidArgumentException('The source invoice line contains an invalid stock property link.');
 		}
 
 		$matches = array();
@@ -464,18 +472,24 @@ class ZSPropertyStockService
 			if (!$propertyMatches && $movementName !== '' && $ruleName !== '') {
 				$propertyMatches = $movementName === $ruleName;
 			}
-			if ($movementId === $lineMovementId && $propertyMatches) {
+			if ($lineMovementId > 0 && $movementId === $lineMovementId && $propertyMatches) {
 				$matches[] = $movement;
 			}
 		}
 
-		if (count($matches) !== 1) {
-			throw new InvalidArgumentException(count($matches) === 0
-				? 'The configured stock property value was not found for the source invoice line.'
-				: 'The source invoice line contains ambiguous stock property values.');
+		if (count($matches) > 1) {
+			throw new InvalidArgumentException('The source invoice line contains ambiguous stock property values.');
 		}
 
 		$value = $matches[0]['valor_propriedade'] ?? ($matches[0]['valor'] ?? ($matches[0]['value'] ?? ''));
+		if (!is_string($value) && !is_int($value) && !is_float($value)) {
+			throw new InvalidArgumentException('The configured stock property contains an invalid numeric value.');
+		}
+		$packageCountDefaulted = trim((string) $value) === '';
+		if ($packageCountDefaulted) {
+			$value = '1';
+			$lineMovementId = 0;
+		}
 		try {
 			$packages = ZSDecimal::normalize((string) $value);
 		} catch (InvalidArgumentException $e) {
@@ -508,6 +522,7 @@ class ZSPropertyStockService
 			'property_id' => (int) $rule['property_id'],
 			'property_name' => $sourcePropertyName,
 			'package_count' => $packages,
+			'package_count_defaulted' => $packageCountDefaulted,
 			'units_per_package' => $unitsPerPackage,
 			'target_units' => $targetUnits,
 			'fk_product_input' => (int) $rule['fk_product'],
@@ -590,6 +605,11 @@ class ZSPropertyStockService
 			$packageCount = ZSDecimal::normalize((string) ($plan['package_count'] ?? ''));
 			$unitsPerPackage = ZSDecimal::normalize((string) ($plan['units_per_package'] ?? ''));
 			$targetUnits = ZSDecimal::normalize((string) ($plan['target_units'] ?? ''));
+			if ((int) ($plan['property_movement_id'] ?? 0) < 0
+				|| ((int) ($plan['property_movement_id'] ?? 0) === 0 && ZSDecimal::compare($packageCount, '1') !== 0)) {
+				$this->error = 'A missing source property movement must use the one-package default.';
+				return false;
+			}
 			if (ZSDecimal::compare($packageCount, '0') <= 0 || !self::isWholeNumberStatic($packageCount)
 				|| ZSDecimal::compare($unitsPerPackage, '0') <= 0
 				|| ZSDecimal::compare(ZSDecimal::multiply($packageCount, $unitsPerPackage), $targetUnits) !== 0) {
@@ -731,6 +751,7 @@ class ZSPropertyStockService
 				'property_id' => (int) $row->property_id,
 				'property_name' => (string) $row->property_name,
 				'package_count' => ZSDecimal::normalize((string) $row->package_count),
+				'package_count_defaulted' => (int) $row->property_movement_id === 0,
 				'units_per_package' => ZSDecimal::normalize((string) $row->units_per_package),
 				'target_units' => ZSDecimal::normalize((string) $row->target_units),
 				'fk_product_input' => (int) $row->fk_product_input,
