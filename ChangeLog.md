@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+- Show ZSBMS cancellation attribution and reason in native customer invoice details only for cancelled invoices, preserving the existing details layout.
+- Preserve source ZSBMS cancellation employee IDs and reasons during header/detail synchronization, with company-scoped account resolution, an idempotent nullable-column upgrade and bounded metadata-only backfill. Missing or null fields retain prior evidence; shared accounts do not identify a physical person.
+
 ### Security
 - Rebuild the public PWA runtime from patched dependencies and remove obsolete generated bundles from the public source tree.
 - Publish a sanitized source history without deployment records, packaged archives, customer tax/store mappings or production-derived financial fixtures.

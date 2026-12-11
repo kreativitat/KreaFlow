@@ -39,6 +39,8 @@ CREATE TABLE IF NOT EXISTS llx_dolizsynch_zsinvoicesynch(
 	pagamento_zs INTEGER,
 	pago_zs INTEGER,
 	anulado_zs INTEGER,
+	empanulado_zs INTEGER NULL,
+	descanulado_zs TEXT NULL,
 	stock_reversed INTEGER DEFAULT 0,
 	loja_zs INTEGER, 
 	zona_zs INTEGER, 

@@ -44,6 +44,7 @@ require_once DOL_DOCUMENT_ROOT . '/product/stock/class/mouvementstock.class.php'
 require_once DOL_DOCUMENT_ROOT . '/custom/kreaflow/class/dolizsynchstockreversal.class.php';
 require_once DOL_DOCUMENT_ROOT . '/custom/kreaflow/lib/dolizsynch.lib.php';
 require_once DOL_DOCUMENT_ROOT . '/custom/kreaflow/class/zssyncstatus.class.php';
+require_once __DIR__ . '/zscancellationmetadata.class.php';
 require_once DOL_DOCUMENT_ROOT . '/custom/kreaflow/class/zssyncmanager.class.php';
 require_once DOL_DOCUMENT_ROOT . '/custom/kreaflow/class/zsinvoicetaxcalculator.class.php';
 require_once DOL_DOCUMENT_ROOT . '/custom/kreaflow/class/trait/zslogger.trait.php';
@@ -192,6 +193,8 @@ class ZSInvoiceSynch extends CommonObject
 		'tipo_zs' => array('type' => 'integer', 'label' => 'TipoZS', 'enabled' => '1', 'position' => 3000, 'notnull' => 0, 'visible' => 0,),
 		'zona_zs' => array('type' => 'integer', 'label' => 'Zona_ZS', 'enabled' => '1', 'position' => 3000, 'notnull' => 0, 'visible' => 0,),
 		'mesa_zs' => array('type' => 'integer', 'label' => 'MesaZS', 'enabled' => '1', 'position' => 3000, 'notnull' => 0, 'visible' => 0,),
+		'empanulado_zs' => array('type' => 'integer', 'label' => 'ZSCancellationEmployee', 'enabled' => '1', 'position' => 3000, 'notnull' => 0, 'visible' => 0,),
+		'descanulado_zs' => array('type' => 'text', 'label' => 'ZSCancellationReason', 'enabled' => '1', 'position' => 3000, 'notnull' => 0, 'visible' => 0,),
 		'emp_zs' => array('type' => 'integer', 'label' => 'EmpregadoZS', 'enabled' => '1', 'position' => 3000, 'notnull' => 0, 'visible' => 0,),
 		'pessoas_zs' => array('type' => 'integer', 'label' => 'PessoasZS', 'enabled' => '1', 'position' => 3000, 'notnull' => 0, 'visible' => 0, 'default' => '1',),
 		'fk_user_creat' => array('type' => 'integer:User:user/class/user.class.php', 'label' => 'UserAuthor', 'picto' => 'user', 'enabled' => '1', 'position' => 510, 'notnull' => 1, 'visible' => -2, 'foreignkey' => 'user.rowid', 'csslist' => 'tdoverflowmax150',),
@@ -224,6 +227,10 @@ class ZSInvoiceSynch extends CommonObject
 	public $zona_zs;
 	public $mesa_zs;
 	public $emp_zs;
+	/** @var int|null Source cancellation account ID, independent of salesperson. */
+	public $empanulado_zs;
+	/** @var string|null Source cancellation reason. */
+	public $descanulado_zs;
 	public $pessoas_zs;
 	public $fk_user_creat;
 	public $fk_user_modif;
@@ -825,6 +832,9 @@ class ZSInvoiceSynch extends CommonObject
 						'expected_date' => $data,
 						'actual_date' => $actualDate,
 					];
+				}
+				if (!ZSCancellationMetadata::persist($this->db, (int) $conf->entity, $configuredStoreId, $document)) {
+					return ['error' => 'cancellation_metadata_failed', 'message' => 'Could not retain source cancellation metadata'];
 				}
 				if ((string) $doc !== 'RC' && (!isset($document->vendas) || !is_array($document->vendas) || count($document->vendas) === 0)) {
 					return ['error' => 'incomplete_source', 'message' => 'ZoneSoft source invoice has no complete sales lines; header-only creation is refused'];
@@ -3836,6 +3846,9 @@ class ZSInvoiceSynch extends CommonObject
 
 			// Check if the invoice has already been saved
 			if ($this->isInvoiceAlreadySaved($invoice_ref)) {
+				if (!ZSCancellationMetadata::persist($db, (int) $conf->entity, $configuredStoreId, $header)) {
+					return false;
+				}
 				$this->syncExistingHeaderWithImportedInvoice($invoice_ref, $normalizedDate, $header->total ?? null);
 				dol_syslog("Invoice already saved: " . $header->numero, LOG_INFO);
 				return true;
@@ -3860,6 +3873,9 @@ class ZSInvoiceSynch extends CommonObject
 			$this->tipo_zs = is_null($header->tipo) ? 0 : $header->tipo;
 			$this->mesa_zs = $header->mesa;
 			$this->emp_zs = $header->emp;
+			$cancellationMetadata = ZSCancellationMetadata::extract($header);
+			$this->empanulado_zs = $cancellationMetadata['empanulado_zs'] ?? null;
+			$this->descanulado_zs = $cancellationMetadata['descanulado_zs'] ?? null;
 			$peopleCount = $this->resolveInvoicePeopleCount($header);
 			$this->pessoas_zs = ($peopleCount === null ? 1 : $peopleCount);
 			$this->synch = ZSSyncStatus::NOT_SYNCHRONIZED;
@@ -3875,6 +3891,9 @@ class ZSInvoiceSynch extends CommonObject
 			$resultSync = $this->create($actor);
 			if ($resultSync < 0) {
 				if ($this->isDuplicateSyncRecordError($db)) {
+					if (!ZSCancellationMetadata::persist($db, (int) $conf->entity, $configuredStoreId, $header)) {
+						return false;
+					}
 					$this->syncExistingHeaderWithImportedInvoice($invoice_ref, $normalizedDate, $header->total ?? null);
 					dol_syslog("Duplicate sync record detected, skipping invoice header: " . $invoice_ref, LOG_INFO);
 					return true;
@@ -4326,7 +4345,7 @@ class ZSInvoiceSynch extends CommonObject
 
 				$existingPeopleCount = $syncRow->pessoas_zs;
 				$incomingPeopleCount = $this->resolveInvoicePeopleCount($documentHeader);
-				$syncRow->setInvoiceData($documentHeader, $invoiceRef);
+				$syncRow->setInvoiceData($documentHeader, $invoiceRef, true);
 				if ($incomingPeopleCount === null) {
 					$syncRow->pessoas_zs = ($existingPeopleCount === null || $existingPeopleCount === '') ? 1 : $existingPeopleCount;
 				}

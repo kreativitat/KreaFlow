@@ -59,3 +59,11 @@ MyWidgetDescription = My widget description
 KitchenSettings=Kitchen setup
 KitchenStations=Visible kitchen stations
 KitchenStationsHelp=Choose the stations for the active company. All selected stations appear together on the dashboard, without a station filter. The current working day uses the active company’s DoliZSynch day-change setting in Europe/Lisbon; preparing items are the default.
+
+# Source cancellation evidence
+ZSCancellationBy=Cancelled by
+ZSCancellationReason=Cancellation reason
+ZSCancellationUnknown=Unavailable from ZSBMS
+ZSCancellationAmbiguous=Account undetermined (ambiguous mapping)
+ZSCancellationSourceId=ZSBMS ID: %s
+ZSCancellationRecordedAccount=Account recorded in ZSBMS. A shared account does not identify the person who cancelled the document.

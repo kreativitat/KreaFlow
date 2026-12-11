@@ -59,3 +59,11 @@ MyWidgetDescription = Descrição do meu widget
 KitchenSettings=Configuração da cozinha
 KitchenStations=Postos visíveis na cozinha
 KitchenStationsHelp=Selecione os postos da empresa ativa. Todos os postos selecionados são apresentados em conjunto no painel, sem filtro por posto. O dia de trabalho segue a hora de mudança de dia configurada no DoliZSynch para a empresa ativa, no fuso horário Europe/Lisbon. Por predefinição, são apresentados os pedidos em preparação.
+
+# Source cancellation evidence
+ZSCancellationBy=Anulado por
+ZSCancellationReason=Motivo da anulação
+ZSCancellationUnknown=Não disponível no ZSBMS
+ZSCancellationAmbiguous=Conta não determinada (associação ambígua)
+ZSCancellationSourceId=ID ZSBMS: %s
+ZSCancellationRecordedAccount=Conta registada no ZSBMS. Uma conta partilhada não identifica a pessoa que efetuou a anulação.

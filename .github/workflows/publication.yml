@@ -66,6 +66,9 @@ jobs:
           php test/invoice_precision_test.php
           php test/property_stock_conversion_test.php
           php test/paid_invoice_cancellation_test.php
+          php test/cancellation_metadata_test.php
+          php test/cancellation_view_test.php
+          php test/cancellation_maintenance_test.php
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest
