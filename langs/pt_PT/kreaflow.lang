@@ -63,7 +63,8 @@ KitchenStationsHelp=Selecione os postos da empresa ativa. Todos os postos seleci
 # Source cancellation evidence
 ZSCancellationBy=Anulado por
 ZSCancellationReason=Motivo da anulação
-ZSCancellationUnknown=Não disponível no ZSBMS
+ZSCancellationUnknown=Não identificado / indisponível
 ZSCancellationAmbiguous=Conta não determinada (associação ambígua)
 ZSCancellationSourceId=ID ZSBMS: %s
 ZSCancellationRecordedAccount=Conta registada no ZSBMS. Uma conta partilhada não identifica a pessoa que efetuou a anulação.
+ZSCancellationUserId=ID do utilizador: %s

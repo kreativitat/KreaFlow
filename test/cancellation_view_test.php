@@ -64,20 +64,20 @@ $db->users = array(array('rowid' => 7, 'firstname' => 'DG01', 'lastname' => 'Che
 $html = ZSCancellationView::render($db, $conf, $user, $langs, $parameters, $invoice, '');
 viewCheck(strpos($html, 'Anulado por') !== false && strpos($html, 'Motivo da anulação') !== false, 'Native translated labels rendered');
 viewCheck(substr_count($html, '<tr ') === 2 && substr_count($html, '<td') === 4, 'Native two-column details layout retained');
-viewCheck(strpos($html, 'DG01 Chefe Turno 01') !== false && strpos($html, 'ID ZSBMS: 21') !== false, 'Source account and source ID rendered');
+viewCheck(strpos($html, 'DG01 Chefe Turno 01') !== false && strpos($html, 'ID do utilizador: 7') !== false && strpos($html, 'ID ZSBMS') === false, 'Native user ID and full account name rendered instead of source ID');
 viewCheck(strpos($html, 'Uma conta partilhada não identifica a pessoa') !== false, 'Recorded account limitation visible');
 viewCheck(strpos($html, '<script>') === false && strpos($html, '&lt;script&gt;') !== false && strpos($html, '<br') !== false, 'Reason HTML escaped and newlines preserved');
 viewCheck(strpos($html, 'overflow-wrap:anywhere') !== false && strpos($html, 'white-space:normal') !== false, 'Long metadata wraps in native narrow layout');
 viewCheck(strpos($db->queries[0], 'entity = 2 AND fk_facture = 123 AND anulado_zs = 1') !== false, 'Source read constrained by company and invoice');
 $db->users = array();
 $html = ZSCancellationView::render($db, $conf, $user, $langs, $parameters, $invoice, '');
-viewCheck(strpos($html, 'Não disponível no ZSBMS · ID ZSBMS: 21') !== false, 'Unmatched source account remains unknown with preserved ID');
+viewCheck(strpos($html, 'Não identificado / indisponível') !== false && strpos($html, 'ID ZSBMS') === false && strpos($html, 'ID do utilizador:') === false, 'Unmatched account remains unknown without substituting a source ID');
 $db->users = array(array('rowid' => 7), array('rowid' => 8));
 $html = ZSCancellationView::render($db, $conf, $user, $langs, $parameters, $invoice, '');
-viewCheck(strpos($html, 'associação ambígua') !== false && strpos($html, 'ID ZSBMS: 21') !== false, 'Ambiguous source mapping never chooses an account');
+viewCheck(strpos($html, 'associação ambígua') !== false && strpos($html, 'ID ZSBMS') === false && strpos($html, 'ID do utilizador:') === false, 'Ambiguous source mapping never chooses an account');
 $db->source = array();
 $html = ZSCancellationView::render($db, $conf, $user, $langs, $parameters, $invoice, '');
-viewCheck(substr_count($html, 'Não disponível no ZSBMS') === 2 && strpos($html, '999') === false, 'Native cancelled invoice without source evidence stays unknown');
+viewCheck(substr_count($html, 'Não identificado / indisponível') === 2 && strpos($html, '999') === false, 'Native cancelled invoice without source evidence stays unknown');
 $invoice->status = 1;
 viewCheck(ZSCancellationView::render($db, $conf, $user, $langs, $parameters, $invoice, '') === '', 'Uncancelled invoice without source cancellation omitted');
 foreach (array(array('empanulado_zs' => 0, 'descanulado_zs' => ''), array('empanulado_zs' => 21, 'descanulado_zs' => 'Stale metadata')) as $activeMetadata) {

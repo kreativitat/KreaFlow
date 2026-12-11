@@ -61,12 +61,9 @@ class ZSCancellationView
             $employeeId = $source->empanulado_zs;
             $account = ZSCancellationMetadata::resolveEmployee($db, (int) $conf->entity, $employeeId);
             if ($account['status'] === 'matched') {
-                $author = $account['name'];
+                $author = $langs->trans('ZSCancellationUserId', (string) $account['user_id']).' · '.$account['name'];
             } elseif ($account['status'] === 'ambiguous') {
                 $author = $langs->trans('ZSCancellationAmbiguous');
-            }
-            if ($employeeId !== null && $employeeId !== '') {
-                $author .= ' · '.$langs->trans('ZSCancellationSourceId', (string) $employeeId);
             }
             if ($source->descanulado_zs !== null && trim((string) $source->descanulado_zs) !== '') {
                 $reason = (string) $source->descanulado_zs;
