@@ -8,7 +8,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit(1);
 }
-$options = getopt('', array('entity:', 'after-id:', 'through-id:', 'limit:', 'apply', 'backup-dir:'));
+$options = getopt('', array('entity:', 'user-id:', 'after-id:', 'through-id:', 'limit:', 'apply', 'backup-dir:'));
 foreach (array('entity', 'after-id', 'through-id', 'limit') as $key) {
     if (isset($options[$key]) && (!is_string($options[$key]) || !ctype_digit($options[$key]))) {
         fwrite(STDERR, 'Expected a nonnegative integer for --'.$key.PHP_EOL);
@@ -44,6 +44,14 @@ $report = array('entity' => $entity, 'apply' => isset($options['apply']), 'fetch
     'next_cursor' => $after, 'through_id' => null, 'rows' => array());
 $locked = false;
 try {
+    $actor = new User($db);
+    if (empty($options['user-id']) || !ctype_digit($options['user-id'])
+        || $actor->fetch((int) $options['user-id']) <= 0 || empty($actor->admin)
+        || empty($actor->statut) || !empty($actor->socid)
+        || !in_array((int) $actor->entity, array(0, $entity), true)) {
+        throw new RuntimeException('An active internal global or target-company administrator --user-id is required');
+    }
+    $report['actor_id'] = (int) $actor->id;
     $result = cancellationBackfillQuery($db, 'SELECT rowid FROM '.$db->prefix().'entity WHERE rowid = '.$entity.' AND active = 1');
     if ($db->num_rows($result) !== 1) {
         throw new RuntimeException('Company is absent or inactive');

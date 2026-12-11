@@ -8,13 +8,19 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit(1);
 }
-$options = getopt('', array('apply'));
+$options = getopt('', array('apply', 'user-id:'));
 define('NOLOGIN', 1);
 define('NOREQUIREMENU', 1);
 define('NOREQUIREHTML', 1);
 require dirname(__DIR__, 3).'/master.inc.php';
 
 try {
+    $actor = new User($db);
+    if (empty($options['user-id']) || !ctype_digit($options['user-id'])
+        || $actor->fetch((int) $options['user-id']) <= 0 || empty($actor->admin)
+        || empty($actor->statut) || !empty($actor->socid) || (int) $actor->entity !== 0) {
+        throw new RuntimeException('An active internal global administrator --user-id is required');
+    }
     $table = $db->prefix().'dolizsynch_zsinvoicesynch';
     $report = array('apply' => isset($options['apply']), 'columns' => array());
     foreach (array('empanulado_zs' => 'INTEGER NULL', 'descanulado_zs' => 'TEXT NULL') as $column => $definition) {

@@ -14,12 +14,14 @@ Missing or null attribution fields preserve earlier evidence. Explicit source va
 
 Back up the deployed runtime and database through the installation's existing private backup process. Deploy the helper and maintenance scripts first, run the schema migration, then deploy the importer and consumer runtime together. Existing installations must run the CLI migration; module reactivation is unnecessary. New installations include the same nullable columns in `sql/llx_dolizsynch.sql`.
 
+Both CLI tools require an existing active internal administrator via `--user-id`. The schema upgrade requires a global administrator; the backfill accepts a global administrator or an administrator owned by the selected company. No administrator or permissions are created.
+
 From the installed module directory:
 
 ```sh
-php scripts/migrate_cancellation_metadata.php
-php scripts/migrate_cancellation_metadata.php --apply
-php scripts/migrate_cancellation_metadata.php
+php scripts/migrate_cancellation_metadata.php --user-id=ADMIN_ID
+php scripts/migrate_cancellation_metadata.php --user-id=ADMIN_ID --apply
+php scripts/migrate_cancellation_metadata.php --user-id=ADMIN_ID
 ```
 
 The first command reports missing/present columns without writes. The apply command checks and adds each column independently, making reruns safe after partial nontransactional DDL. It does not update invoice data or reset permissions/settings. Retain the nullable columns on runtime rollback so captured evidence survives.
@@ -29,8 +31,8 @@ The first command reports missing/present columns without writes. The apply comm
 Use one active, synchronization-enabled company at a time, with its configured positive `ZS_API_STORE`. Prepare a writable private backup directory outside the web root. No credentials or raw source documents belong in Git, command arguments, or shared reports.
 
 ```sh
-php scripts/backfill_cancellation_metadata.php --entity=ENTITY_ID --limit=100
-php scripts/backfill_cancellation_metadata.php --entity=ENTITY_ID --limit=100 --through-id=MAX_ID --apply --backup-dir=/private/backup/path
+php scripts/backfill_cancellation_metadata.php --entity=ENTITY_ID --user-id=ADMIN_ID --limit=100
+php scripts/backfill_cancellation_metadata.php --entity=ENTITY_ID --user-id=ADMIN_ID --limit=100 --through-id=MAX_ID --apply --backup-dir=/private/backup/path
 ```
 
 Replace placeholders with verified installation values. The first run is read-only and returns `through_id`, a frozen upper row-ID bound. Keep that bound for the whole run. Continue each batch with `--after-id=NEXT_CURSOR`, using the returned `next_cursor`; the limit must be between 1 and 250. `range_complete` becomes true when fewer than the requested limit remain. A full final batch may require one additional empty batch to establish completion.
