@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Show ZSBMS cancellation attribution and reason in native customer invoice details only for cancelled invoices, preserving the existing details layout.
 - Preserve source ZSBMS cancellation employee IDs and reasons during header/detail synchronization, with company-scoped account resolution, an idempotent nullable-column upgrade and bounded metadata-only backfill. Missing or null fields retain prior evidence; shared accounts do not identify a physical person.
 
 ### Security

@@ -40,3 +40,9 @@ The script selects existing cancelled rows only, within the exact company and co
 The JSON report lists fetched, changed (or would-change in dry run), unchanged, unknown and failed rows, plus the continuation cursor. It omits source employee IDs and reason text. A failure stops the batch before advancing past that row. Investigate it and rerun explicitly; no automatic API retry or business cancellation replay occurs. Repeating an applied range should report unchanged rows, with absent/null fields preserving existing evidence. Private snapshots contain business evidence and must remain protected under the installation's retention policy.
 
 After backfill, compare stored values with fresh source responses and inspect the existing Client Sales cancellation details. Unknown IDs/reasons and ambiguous local mappings must remain honest unknown states. Verify shared-account wording, output escaping, company isolation and narrow-screen layout before accepting rollout.
+
+## Customer invoice details
+
+The existing native customer invoice card displays **Anulado por** and **Motivo da anulação** only when the source or native invoice is cancelled. Ordinary invoices have no additional rows. The view requires native invoice read permission, an internal user and exact active-company ownership; it performs no source API requests or lifecycle writes. Unmatched accounts retain the ZSBMS ID; ambiguous mappings never select a user. Reasons are escaped and wrap within the existing details table.
+
+The companion KreaReports **Anulações de faturas** report reads the same stored evidence. Deploy the KreaFlow schema/helper before that consumer; see its repository documentation for report registration and permissions.

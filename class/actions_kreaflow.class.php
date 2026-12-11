@@ -77,7 +77,13 @@ class ActionsKreaFlow extends ActionsDoliZSynch
     public function formObjectOptions($parameters, &$object, &$action, $hookmanager)
     {
         if (!isModEnabled('dolizsynch')) { return 0; }
-        return parent::formObjectOptions($parameters, $object, $action, $hookmanager);
+        $result = parent::formObjectOptions($parameters, $object, $action, $hookmanager);
+        if ($result >= 0) {
+            global $db, $conf, $user, $langs;
+            require_once __DIR__.'/zscancellationview.class.php';
+            $this->resprints .= ZSCancellationView::render($db, $conf, $user, $langs, $parameters, $object, $action);
+        }
+        return $result;
     }
 
     public function printFieldListTitle($parameters, &$object, &$action, $hookmanager)
