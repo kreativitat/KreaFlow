@@ -141,12 +141,8 @@ try {
             } else {
                 $status = 'changed';
                 if (isset($options['apply'])) {
-                    $identitySql = 'SELECT rowid FROM '.$table.' WHERE entity = '.$entity.' AND loja_zs = '.((int) $store)
-                        ." AND doc = '".$db->escape($row->doc)."' AND doc_serie = '".$db->escape($row->doc_serie)
-                        ."' AND doc_num = ".((int) $row->doc_num)." AND data_zs = '".$db->escape($row->data_zs)."' FOR UPDATE";
-                    if ($db->num_rows(cancellationBackfillQuery($db, $identitySql)) !== 1) {
-                        throw new RuntimeException('Ambiguous stored source identity');
-                    }
+                    // The selected row is already locked by its primary key. Avoid locking
+                    // an identity range that can deadlock with ordinary synchronization.
                     $path = $backup.'/cancellation-before-'.$entity.'-'.$row->rowid.'-'.bin2hex(random_bytes(6)).'.json';
                     $oldMask = umask(0077);
                     $handle = fopen($path, 'x');
@@ -159,7 +155,7 @@ try {
                         throw new RuntimeException('Private before snapshot failed');
                     }
                     fclose($handle);
-                    if (!ZSCancellationMetadata::persist($db, $entity, (int) $store, $source)) {
+                    if (!ZSCancellationMetadata::persist($db, $entity, (int) $store, $source, (int) $current->rowid)) {
                         throw new RuntimeException('Metadata update failed');
                     }
                     $readback = $db->fetch_object(cancellationBackfillQuery($db, 'SELECT * FROM '.$table.' WHERE rowid = '.((int) $row->rowid).' AND entity = '.$entity));

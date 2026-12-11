@@ -38,11 +38,18 @@ $db = new CancellationMetadataDb();
 $source = (object) array('doc' => 'FT', 'serie' => 'A', 'numero' => 123, 'data' => '2026-12-10', 'loja' => 4, 'empanulado' => 21, 'descanulado' => "Reason ' <script>");
 checkMetadata(ZSCancellationMetadata::persist($db, 2, 4, $source), 'Evidence saved');
 $sql = end($db->sql);
-foreach (array('entity = 2', 'loja_zs = 4', "doc = 'FT'", "doc_serie = 'A'", 'doc_num = 123', "data_zs = '2026-12-10'", 'empanulado_zs IS NULL OR empanulado_zs <> 21') as $scope) {
+foreach (array('entity = 2', 'loja_zs = 4', "invoice_ref = 'FT_A_123_20261210'", "doc = 'FT'", "doc_serie = 'A'", 'doc_num = 123', "data_zs = '2026-12-10'", 'empanulado_zs IS NULL OR empanulado_zs <> 21') as $scope) {
     checkMetadata(strpos($sql, $scope) !== false, 'Scoped idempotent update: '.$scope);
 }
 checkMetadata(!preg_match('/\b(synch|anulado_zs)\s*=/', $sql), 'No lifecycle state changes');
 checkMetadata(ZSCancellationMetadata::persist($db, 2, 4, $source) && end($db->sql) === $sql, 'Repeated evidence uses same guarded update');
+checkMetadata(ZSCancellationMetadata::persist($db, 2, 4, $source, 71), 'Exact locked row accepted');
+checkMetadata(strpos(end($db->sql), 'AND rowid = 71') !== false && strpos(end($db->sql), 'entity = 2 AND loja_zs = 4') !== false && strpos(end($db->sql), 'invoice_ref =') === false, 'Exact row restriction retains company/store identity');
+foreach (array(-1, '71', 1.5, true, null) as $invalidRow) {
+    $beforeInvalid = count($db->sql);
+    checkMetadata(!ZSCancellationMetadata::persist($db, 2, 4, $source, $invalidRow) && count($db->sql) === $beforeInvalid, 'Invalid row selector rejected before writes');
+}
+
 checkMetadata(!ZSCancellationMetadata::persist($db, 2, 5, $source), 'Wrong company store rejected');
 $source->empanulado = null; $source->descanulado = null;
 $count = count($db->sql);
@@ -115,8 +122,8 @@ if ($testRoot) {
     }
     $nativeTest = new CancellationMetadataNativeDb($db);
     $prefix = $nativeTest->prefix();
-    $nativeTest->query('CREATE TEMPORARY TABLE '.$prefix.'dolizsynch_zsinvoicesynch (rowid INT PRIMARY KEY, entity INT, loja_zs INT, doc VARCHAR(6), doc_serie VARCHAR(12), doc_num INT, data_zs DATE, empanulado_zs INT NULL, descanulado_zs TEXT NULL, synch INT, fk_facture INT) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci');
-    $nativeTest->query("INSERT INTO ".$prefix."dolizsynch_zsinvoicesynch VALUES (1,2,4,'FT','A',123,'2026-12-10',NULL,NULL,1,78),(2,3,4,'FT','A',123,'2026-12-10',99,'Other company',1,79),(3,2,5,'FT','A',123,'2026-12-10',98,'Other store',1,80),(4,2,4,'FT','B',123,'2026-12-10',97,'Other series',1,81)");
+    $nativeTest->query('CREATE TEMPORARY TABLE '.$prefix.'dolizsynch_zsinvoicesynch (rowid INT PRIMARY KEY, entity INT, loja_zs INT, doc VARCHAR(6), doc_serie VARCHAR(12), doc_num INT, data_zs DATE, invoice_ref VARCHAR(100), empanulado_zs INT NULL, descanulado_zs TEXT NULL, synch INT, fk_facture INT) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci');
+    $nativeTest->query("INSERT INTO ".$prefix."dolizsynch_zsinvoicesynch VALUES (1,2,4,'FT','A',123,'2026-12-10','FT_A_123_20261210',NULL,NULL,1,78),(2,3,4,'FT','A',123,'2026-12-10','FT_A_123_20261210',99,'Other company',1,79),(3,2,5,'FT','A',123,'2026-12-10','FT_A_123_20261210',98,'Other store',1,80),(4,2,4,'FT','B',123,'2026-12-10','FT_B_123_20261210',97,'Other series',1,81)");
     $source = (object) array('doc' => 'FT', 'serie' => 'A', 'numero' => 123, 'data' => '2026-12-10', 'loja' => 4, 'empanulado' => 21, 'descanulado' => 'Reason');
     checkMetadata(ZSCancellationMetadata::persist($nativeTest, 2, 4, $source), 'Native initial metadata persisted');
     $read = function ($id) use ($nativeTest, $prefix) {
@@ -142,6 +149,21 @@ if ($testRoot) {
     foreach (array(2 => 'Other company', 3 => 'Other store', 4 => 'Other series') as $id => $expected) {
         checkMetadata($read($id)->descanulado_zs === $expected, 'Native unrelated identity remains unchanged');
     }
+    $nativeTest->query("INSERT INTO ".$prefix."dolizsynch_zsinvoicesynch VALUES (5,2,4,'FT','A',123,'2026-12-10','legacy-oddity',77,'Duplicate identity',1,82)");
+    $source->descanulado = 'Exact locked-row update';
+    checkMetadata(ZSCancellationMetadata::persist($nativeTest, 2, 4, $source, 1), 'Native exact-row update accepted');
+    checkMetadata($read(1)->descanulado_zs === 'Exact locked-row update' && $read(5)->descanulado_zs === 'Duplicate identity', 'Native exact row selector preserves duplicate source identity');
+    $oddSource = clone $source;
+    $oddSource->descanulado = 'Historical odd reference update';
+    checkMetadata(ZSCancellationMetadata::persist($nativeTest, 2, 4, $oddSource, 5), 'Native exact-row accepts historical reference oddity');
+    checkMetadata($read(5)->descanulado_zs === 'Historical odd reference update', 'Native backfill row selector does not require derived reference');
+
+    ZSCancellationMetadata::persist($nativeTest, 2, 4, $source, 1);
+    checkMetadata($nativeTest->affected_rows(null) === 0, 'Native exact-row repeated update writes zero rows');
+    ZSCancellationMetadata::persist($nativeTest, 2, 4, $source, 2);
+    checkMetadata($read(2)->descanulado_zs === 'Other company', 'Native exact row selector cannot bypass company scope');
+    ZSCancellationMetadata::persist($nativeTest, 2, 4, $source, 3);
+    checkMetadata($read(3)->descanulado_zs === 'Other store', 'Native exact row selector cannot bypass store scope');
     $nativeTest->query('CREATE TEMPORARY TABLE '.$prefix.'user (rowid INT PRIMARY KEY, entity INT, firstname VARCHAR(50), lastname VARCHAR(50), login VARCHAR(50))');
     $nativeTest->query('CREATE TEMPORARY TABLE '.$prefix.'user_extrafields (fk_object INT, zs_employee_id INT)');
     $nativeTest->query('CREATE TEMPORARY TABLE '.$prefix.'usergroup_user (fk_user INT, entity INT)');

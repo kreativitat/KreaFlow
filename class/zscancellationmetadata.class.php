@@ -48,13 +48,14 @@ class ZSCancellationMetadata
      * @param int $entity Active company
      * @param int $store Configured source store
      * @param object|array<string,mixed> $source Validated source document
+     * @param int $rowId Optional exact row already locked by a bounded metadata backfill
      * @return bool False on invalid identity or database failure
      */
-    public static function persist($db, $entity, $store, $source)
+    public static function persist($db, $entity, $store, $source, $rowId = 0)
     {
         $source = (object) $source;
         $date = (string) ($source->data ?? '');
-        if ((int) $entity <= 0 || (int) $store <= 0
+        if (!is_int($rowId) || $rowId < 0 || (int) $entity <= 0 || (int) $store <= 0
             || !isset($source->loja) || !ctype_digit((string) $source->loja) || (int) $source->loja !== (int) $store
             || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date)
             || !checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4))
@@ -76,6 +77,13 @@ class ZSCancellationMetadata
         }
         $sqlUpdate = 'UPDATE '.$db->prefix().'dolizsynch_zsinvoicesynch SET '.implode(', ', $assignments);
         $sqlUpdate .= ' WHERE entity = '.((int) $entity).' AND loja_zs = '.((int) $store);
+        if ($rowId > 0) {
+            $sqlUpdate .= ' AND rowid = '.$rowId;
+        } else {
+            // Match the importer reference so normal synchronization uses its index.
+            $invoiceRef = (string) $source->doc.'_'.(string) $source->serie.'_'.(string) $source->numero.'_'.str_replace('-', '', $date);
+            $sqlUpdate .= " AND invoice_ref = '".$db->escape($invoiceRef)."'";
+        }
         $sqlUpdate .= " AND doc = '".$db->escape((string) $source->doc)."'";
         $sqlUpdate .= " AND doc_serie = '".$db->escape((string) $source->serie)."'";
         $sqlUpdate .= ' AND doc_num = '.((int) $source->numero);
