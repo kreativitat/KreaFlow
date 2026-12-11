@@ -63,7 +63,8 @@ KitchenStationsHelp=Choose the stations for the active company. All selected sta
 # Source cancellation evidence
 ZSCancellationBy=Cancelled by
 ZSCancellationReason=Cancellation reason
-ZSCancellationUnknown=Unavailable from ZSBMS
+ZSCancellationUnknown=Not identified / unavailable
 ZSCancellationAmbiguous=Account undetermined (ambiguous mapping)
 ZSCancellationSourceId=ZSBMS ID: %s
 ZSCancellationRecordedAccount=Account recorded in ZSBMS. A shared account does not identify the person who cancelled the document.
+ZSCancellationUserId=User ID: %s

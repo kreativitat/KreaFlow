@@ -45,6 +45,6 @@ After backfill, compare stored values with fresh source responses and inspect th
 
 ## Customer invoice details
 
-The existing native customer invoice card displays **Anulado por** and **Motivo da anulação** only when the source or native invoice is cancelled. Ordinary invoices have no additional rows. The view requires native invoice read permission, an internal user and exact active-company ownership; it performs no source API requests or lifecycle writes. Unmatched accounts retain the ZSBMS ID; ambiguous mappings never select a user. Reasons are escaped and wrap within the existing details table.
+The existing native customer invoice card displays **Anulado por** and **Motivo da anulação** only when the source or native invoice is cancelled. Ordinary invoices have no additional rows. The view requires native invoice read permission, an internal user and exact active-company ownership; it performs no source API requests or lifecycle writes. The display uses the resolved Dolibarr user ID and full account name. Unmatched or ambiguous mappings show an unknown account without a substitute ID; the ZSBMS employee ID remains stored as source evidence. Reasons are escaped and wrap within the existing details table.
 
 The companion KreaReports **Anulações de faturas** report reads the same stored evidence. Deploy the KreaFlow schema/helper before that consumer; see its repository documentation for report registration and permissions.
