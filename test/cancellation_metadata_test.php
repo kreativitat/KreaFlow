@@ -43,6 +43,13 @@ foreach (array('entity = 2', 'loja_zs = 4', "doc = 'FT'", "doc_serie = 'A'", 'do
 }
 checkMetadata(!preg_match('/\b(synch|anulado_zs)\s*=/', $sql), 'No lifecycle state changes');
 checkMetadata(ZSCancellationMetadata::persist($db, 2, 4, $source) && end($db->sql) === $sql, 'Repeated evidence uses same guarded update');
+checkMetadata(ZSCancellationMetadata::persist($db, 2, 4, $source, 71), 'Exact locked row accepted');
+checkMetadata(strpos(end($db->sql), 'AND rowid = 71') !== false && strpos(end($db->sql), 'entity = 2 AND loja_zs = 4') !== false, 'Exact row restriction retains company/store identity');
+foreach (array(-1, '71', 1.5, true, null) as $invalidRow) {
+    $beforeInvalid = count($db->sql);
+    checkMetadata(!ZSCancellationMetadata::persist($db, 2, 4, $source, $invalidRow) && count($db->sql) === $beforeInvalid, 'Invalid row selector rejected before writes');
+}
+
 checkMetadata(!ZSCancellationMetadata::persist($db, 2, 5, $source), 'Wrong company store rejected');
 $source->empanulado = null; $source->descanulado = null;
 $count = count($db->sql);
@@ -142,6 +149,16 @@ if ($testRoot) {
     foreach (array(2 => 'Other company', 3 => 'Other store', 4 => 'Other series') as $id => $expected) {
         checkMetadata($read($id)->descanulado_zs === $expected, 'Native unrelated identity remains unchanged');
     }
+    $nativeTest->query("INSERT INTO ".$prefix."dolizsynch_zsinvoicesynch VALUES (5,2,4,'FT','A',123,'2026-12-10',77,'Duplicate identity',1,82)");
+    $source->descanulado = 'Exact locked-row update';
+    checkMetadata(ZSCancellationMetadata::persist($nativeTest, 2, 4, $source, 1), 'Native exact-row update accepted');
+    checkMetadata($read(1)->descanulado_zs === 'Exact locked-row update' && $read(5)->descanulado_zs === 'Duplicate identity', 'Native exact row selector preserves duplicate source identity');
+    ZSCancellationMetadata::persist($nativeTest, 2, 4, $source, 1);
+    checkMetadata($nativeTest->affected_rows(null) === 0, 'Native exact-row repeated update writes zero rows');
+    ZSCancellationMetadata::persist($nativeTest, 2, 4, $source, 2);
+    checkMetadata($read(2)->descanulado_zs === 'Other company', 'Native exact row selector cannot bypass company scope');
+    ZSCancellationMetadata::persist($nativeTest, 2, 4, $source, 3);
+    checkMetadata($read(3)->descanulado_zs === 'Other store', 'Native exact row selector cannot bypass store scope');
     $nativeTest->query('CREATE TEMPORARY TABLE '.$prefix.'user (rowid INT PRIMARY KEY, entity INT, firstname VARCHAR(50), lastname VARCHAR(50), login VARCHAR(50))');
     $nativeTest->query('CREATE TEMPORARY TABLE '.$prefix.'user_extrafields (fk_object INT, zs_employee_id INT)');
     $nativeTest->query('CREATE TEMPORARY TABLE '.$prefix.'usergroup_user (fk_user INT, entity INT)');
