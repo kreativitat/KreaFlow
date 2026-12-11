@@ -79,6 +79,10 @@ class ZSCancellationMetadata
         $sqlUpdate .= ' WHERE entity = '.((int) $entity).' AND loja_zs = '.((int) $store);
         if ($rowId > 0) {
             $sqlUpdate .= ' AND rowid = '.$rowId;
+        } else {
+            // Match the importer reference so normal synchronization uses its index.
+            $invoiceRef = (string) $source->doc.'_'.(string) $source->serie.'_'.(string) $source->numero.'_'.str_replace('-', '', $date);
+            $sqlUpdate .= " AND invoice_ref = '".$db->escape($invoiceRef)."'";
         }
         $sqlUpdate .= " AND doc = '".$db->escape((string) $source->doc)."'";
         $sqlUpdate .= " AND doc_serie = '".$db->escape((string) $source->serie)."'";
