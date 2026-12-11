@@ -148,6 +148,10 @@ trait ZSInvoiceSynchronization
 				// Check if already saved
 				if ($this->isInvoiceAlreadySaved($invoice_ref)) {
 					$skippedCount++;
+					if (!ZSCancellationMetadata::persist($db, (int) $conf->entity, $configuredStoreId, $zsInvoice)) {
+						$errorCount++;
+						continue;
+					}
 					$this->syncExistingHeaderWithImportedInvoice($invoice_ref, $zsInvoice->data ?? null, $zsInvoice->total ?? null);
 
 					// Check if canceled
@@ -173,6 +177,10 @@ trait ZSInvoiceSynchronization
 				if ($resultSync < 0) {
 					if ($this->isDuplicateSyncRecordError($db)) {
 						$skippedCount++;
+						if (!ZSCancellationMetadata::persist($db, (int) $conf->entity, $configuredStoreId, $zsInvoice)) {
+							$errorCount++;
+							continue;
+						}
 						$this->syncExistingHeaderWithImportedInvoice($invoice_ref, $zsInvoice->data ?? null, $zsInvoice->total ?? null);
 
 						// If a duplicate record already exists and invoice is canceled, keep cancellation state in sync
@@ -635,9 +643,10 @@ trait ZSInvoiceSynchronization
 	 *
 	 * @param object $zsInvoice ZoneSoft invoice
 	 * @param string $invoice_ref Generated invoice reference
+	 * @param bool $preserveCancellationMetadata Retain existing evidence when refreshing a loaded row
 	 * @return void
 	 */
-	private function setInvoiceData($zsInvoice, $invoice_ref)
+	private function setInvoiceData($zsInvoice, $invoice_ref, $preserveCancellationMetadata = false)
 	{
 		global $conf;
 
@@ -659,6 +668,9 @@ trait ZSInvoiceSynchronization
 		$this->tipo_zs = is_null($zsInvoice->tipo) ? 0 : $zsInvoice->tipo;
 		$this->mesa_zs = $zsInvoice->mesa;
 		$this->emp_zs = $zsInvoice->emp;
+		$cancellationMetadata = ZSCancellationMetadata::extract($zsInvoice);
+		$this->empanulado_zs = $cancellationMetadata['empanulado_zs'] ?? ($preserveCancellationMetadata ? ($this->empanulado_zs ?? null) : null);
+		$this->descanulado_zs = $cancellationMetadata['descanulado_zs'] ?? ($preserveCancellationMetadata ? ($this->descanulado_zs ?? null) : null);
 		$peopleCount = $this->resolveInvoicePeopleCount($zsInvoice);
 		$this->pessoas_zs = ($peopleCount === null ? 1 : $peopleCount);
 		$this->synch = ZSSyncStatus::NOT_SYNCHRONIZED;
