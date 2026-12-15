@@ -67,6 +67,7 @@ class KreaFlowMonthlyVacationPdf
                     foreach ($values as $index => $value) {
                         $content = self::escape($value);
                         if ($index === 0 && $periodIndex === 0) {
+                            $content = '<b>' . $content . '</b>';
                             $total = KreaFlowVacationReport::number($employee['calendar_days']) . ' ' . $langs->transnoentities('VacationMonthlyCalendarDays');
                             $total .= ' (' . KreaFlowVacationReport::number($employee['weekdays']) . ' ' . $langs->transnoentities('VacationMonthlyWeekdays') . ')';
                             $content .= '<br><span style="font-size:7pt;color:#555555;">' . self::escape($total) . '</span>';
