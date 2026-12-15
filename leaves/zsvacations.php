@@ -467,7 +467,7 @@ llxHeader('', $pageTitle);
 					<?php endforeach; ?>
 				</select>
 			</form>
-			<button type="button" class="vacations-print-btn">
+			<button type="button" class="button vacations-print-btn">
 				<?php echo dol_escape_htmltag($langs->trans('Print')); ?>
 			</button>
 		</div>
