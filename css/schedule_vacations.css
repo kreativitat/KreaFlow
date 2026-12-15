@@ -49,14 +49,7 @@
 	border: 1px solid #ccc;
 	font-size: 14px;
 }
-.vacations-print-btn {
-	padding: 6px 12px;
-	border-radius: 4px;
-	background: #0066cc;
-	color: #fff;
-	border: none;
-	cursor: pointer;
-}
+
 .vacations-table {
 	width: 100%;
 	border-collapse: collapse;

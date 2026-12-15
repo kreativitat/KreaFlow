@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- Use the native annual-vacation print button and flow compact vacation calendar months across shared print pages.
 - Refine the monthly vacation list with month bands, aligned numeric columns and native grey report buttons.
 - Present monthly vacations as one year list with native Dolibarr actions, remove redundant planner buttons and method text, and omit empty employees/months from the vacation calendar and Excel export. Add a permission-gated calendar menu entry.
 - Show the resolved Dolibarr user ID and full account name on cancelled invoice details instead of the source employee ID. Source evidence remains stored; unknown and ambiguous mappings never substitute a source ID.

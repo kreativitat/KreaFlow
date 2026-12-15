@@ -54,11 +54,11 @@
  #id-top, #id-left, #id-right .tabs, #mainmenutd, .side-nav, .topmenu, footer { display: none !important; }
  #id-container, #id-right, #id-right .fiche, div.fiche { margin: 0 !important; padding: 0 !important; width: 100% !important; }
  .kf-vacation-controls, .kf-vacation-jump, .kf-vacation-mobile, .kf-vacation-legend { display: none !important; }
- .kf-vacation-grid { display: table !important; font-size: 8pt; }
- .kf-vacation-section { break-before: page; margin: 0; }
- .kf-vacation-section h2 { margin: 0 0 2mm; }
- .kf-vacation-section:first-of-type { break-before: auto; }
- .kf-vacation-print-company { display: block; }
+ .kf-vacation-grid { display: table !important; font-size: 7.5pt; }
+ .kf-vacation-section { break-before: auto; break-inside: avoid-page; margin: 0 0 5mm; }
+ .kf-vacation-section h2 { margin: 0 0 2mm; font-size: 10pt; break-after: avoid; }
+ .kf-vacation-print-company { display: none; }
+ .kf-vacation-report table.kf-vacation-grid tr > th, .kf-vacation-report table.kf-vacation-grid tr > td { padding: 3px 2px; }
  .kf-vacation-grid thead { display: table-header-group; }
  .kf-vacation-grid tr { break-inside: avoid; }
  .kf-vacation-grid th, .kf-vacation-grid td { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
