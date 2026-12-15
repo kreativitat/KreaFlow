@@ -24,6 +24,7 @@
 - Add a company-scoped vacation calendar with monthly employee/day grids, annual quota summary, mobile calendar cards, landscape printing and Excel export from the custom leave ledger.
 
 ### Fixed
+- Preserve complete rounded borders on the vacation calendar and annual summary tables.
 - Match the monthly vacation PDF to the annual list layout, with employee columns, light row separators and repeated month headers instead of employee boxes.
 - Generate a dedicated monthly vacation PDF from the same authorized report data instead of printing the browser interface.
 - Default missing inter-entity package counts to one package, retaining recorded counts, invalid-value checks and exact BOM stock valuation. Record defaults without inventing source property movements.
