@@ -29,7 +29,7 @@
 .kf-vacation-monthly table.kf-vacation-monthly-table .kf-vacation-monthly-period:hover td { background: #f7f9f8; }
 .kf-vacation-monthly table.kf-vacation-monthly-table .kf-vacation-monthly-period td:nth-child(n+5) { text-align: right; font-weight: 600; }
 .kf-vacation-monthly .kf-vacation-monthly-name a { color: inherit; text-decoration: none; }
-.kf-vacation-monthly .kf-vacation-monthly-employee-start .kf-vacation-monthly-name a { font-weight: 600; }
+.kf-vacation-monthly .kf-vacation-monthly-name a { font-weight: 600; }
 .kf-vacation-monthly-total { margin-top: 3px; font-size: 11px; color: #617068; opacity: 1; }
 .kf-vacation-monthly-empty td { font-size: 13px; padding: 14px 12px 20px; }
 @media screen and (max-width: 767px) {
