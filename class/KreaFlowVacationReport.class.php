@@ -175,6 +175,26 @@ class KreaFlowVacationReport
 		return array('year' => (int) $year, 'today' => $today, 'employees' => $rows, 'has_vacation_type' => true, 'holidays' => array(), 'invalid_records' => $invalidRecords);
 	}
 
+    /**
+     * Remove empty presentation rows without changing projected values or source evidence.
+     * @param array<string,mixed> $report Authorized calendar projection.
+     * @param int $month Zero for the annual summary, otherwise one calendar month.
+     * @return array<string,mixed> A copy containing only positive scheduled usage.
+     */
+    public static function withoutEmptyEmployees(array $report, $month = 0)
+    {
+        if ($month < 0 || $month > 12) {
+            throw new InvalidArgumentException('Invalid calendar month');
+        }
+        foreach ($report['employees'] as $id => $employee) {
+            $usage = $month ? ($employee['months'][$month] ?? 0) : ($employee['scheduled'] ?? 0);
+            if ($usage <= 0) {
+                unset($report['employees'][$id]);
+            }
+        }
+        return $report;
+    }
+
 	public static function number($value)
 	{
 		return $value === null ? '—' : rtrim(rtrim(number_format($value, 4, '.', ''), '0'), '.');

@@ -10,3 +10,5 @@ VacationMonthlyMethod=Os períodos são repartidos por mês segundo as datas do 
 VacationMonthlyReadError=Não foi possível carregar as férias. Tente novamente.
 VacationMonthlyInvalid=Foram excluídos %s registos de férias inválidos.
 VacationMonthlyNoType=Não existe um tipo de férias ativo configurado.
+VacationMonthlyEmployee=Funcionário
+VacationMapMenu=Mapa de férias

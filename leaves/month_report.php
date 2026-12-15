@@ -33,7 +33,7 @@ $months = array();
 for ($month = 1; $month <= 12; $month++) $months[$month] = $langs->trans('Month' . sprintf('%02d', $month));
 $report = null;
 try {
-	$report = KreaFlowVacationReport::load($db, $conf, $user, $selectedYear, $today);
+	$report = KreaFlowVacationReport::withoutEmptyEmployees(KreaFlowVacationReport::load($db, $conf, $user, $selectedYear, $today));
 } catch (RuntimeException $e) {
 	dol_syslog('KreaFlow vacation report: ' . $e->getMessage(), LOG_ERR);
 	http_response_code(500);
@@ -60,10 +60,9 @@ print '<select id="vacation-report-month" name="month"><option value="0">' . $la
 foreach ($months as $month => $label) print '<option value="' . $month . '"' . ($selectedMonth === $month ? ' selected' : '') . '>' . dol_escape_htmltag($label) . '</option>';
 print '</select> <button class="button" type="submit">' . $langs->trans('Refresh') . '</button></form>';
 print '<div class="kf-vacation-actions">';
-print '<a class="butAction" href="' . dol_buildpath('/kreaflow/leaves/zsvacations.php', 1) . '?year=' . $selectedYear . '">' . $langs->trans('VacationMapPeriods') . '</a>';
 if ($report) {
-	print '<a class="butAction" href="?year=' . $selectedYear . '&amp;month=' . $selectedMonth . '&amp;export=xlsx">' . $langs->trans('VacationMapExcel') . '</a>';
-	print '<button type="button" class="butAction" id="vacation-report-print">' . $langs->trans('Print') . ' / PDF</button>';
+	print dolGetButtonAction($langs->trans('VacationMapExcel'), '', 'default', '?year=' . $selectedYear . '&month=' . $selectedMonth . '&export=xlsx', 'vacation-report-excel', 1);
+	print '<button type="button" class="button" id="vacation-report-print">' . $langs->trans('Print') . ' / PDF</button>';
 }
 print '</div></div>';
 if ($report) require __DIR__ . '/../tpl/vacation_report.tpl.php';

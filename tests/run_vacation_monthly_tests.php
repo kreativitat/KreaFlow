@@ -83,7 +83,24 @@ checkMonthly(strpos($db->queries[0],'active = 1 AND entity IN (0, 7)')!==false,'
 checkMonthly(in_array(2025,$r['years']) && in_array(2027,$r['years']),'Source years retained');
 if (!function_exists('dol_escape_htmltag')) { function dol_escape_htmltag($value) { return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8'); } }
 if (!function_exists('dol_buildpath')) { function dol_buildpath($path,$mode=0) { return '/custom'.$path; } }
-class MonthlyTemplateLang { public function trans($key,...$args) { return $key; } }
+if (!function_exists('dolGetButtonAction')) {
+    function dolGetButtonAction($label,$text='',$type='default',$url='',$id='',$right=1,$params=array()) {
+        return '<a class="butAction" id="'.dol_escape_htmltag($id).'" href="'.dol_escape_htmltag($url).'">'.dol_escape_htmltag($label).'</a>';
+    }
+}
+class MonthlyTemplateLang {
+    public function trans($key,...$args) {
+        static $values=null;
+        if ($values===null) {
+            $values=array('Year'=>'Ano','Refresh'=>'Atualizar','Print'=>'Imprimir','Ref'=>'Ref.','DateStart'=>'Data de início','EndDate'=>'Data final');
+            foreach (file(__DIR__.'/../langs/pt_PT/vacation_monthly.lang',FILE_IGNORE_NEW_LINES) as $line) {
+                if (strpos($line,'=')!==false) { list($k,$v)=explode('=',$line,2); $values[$k]=$v; }
+            }
+            foreach (array('Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro') as $i=>$v) $values['Month'.sprintf('%02d',$i+1)]=$v;
+        }
+        return $values[$key]??$key;
+    }
+}
 function renderMonthlyFixture($report,$conf,$user) {
     $selectedYear=2026; $pageTitle='Synthetic report'; $langs=new MonthlyTemplateLang(); $mysoc=(object)array('name'=>'Synthetic company');
     ob_start(); require __DIR__.'/../tpl/vacation_monthly.tpl.php'; return ob_get_clean();
@@ -97,4 +114,15 @@ checkMonthly(strpos($html,'zsvacations_monthly_print.php?year=2026')!==false,'Re
 $user->rights->dolizsynch->vacations_monthly->write=1;
 $html=renderMonthlyFixture($r,$conf,$user);
 checkMonthly(strpos($html,'&amp;action=edit')!==false,'Permitted editor receives native editing link');
+checkMonthly(substr_count($html,'<table ')===1 && substr_count($html,'class="kf-vacation-monthly-month"')===12,'One annual list with twelve month dividers');
+checkMonthly(strpos($html,'<article')===false && strpos($html,'<nav')===false,'No cards or month shortcuts');
+checkMonthly(strpos($html,'zsvacations.php')===false && strpos($html,'month_report.php')===false,'No annual planner button');
+checkMonthly(strpos($html,'Os períodos são repartidos')===false,'Remove method paragraph');
+checkMonthly(strpos($html,'name="month"')===false,'Year-only filtering');
+if (getenv('KREAFLOW_HTML_TEST_OUTPUT')) {
+    $records=array(monthlyLeave(31,'2026-01-30 03:00:00','2026-02-03 03:00:00'),monthlyLeave(32,'2026-06-29 03:00:00','2026-06-30 03:00:00',1));
+    $fixture=$project($records); $fixture['has_vacation_type']=true;
+    $body=renderMonthlyFixture($fixture,$conf,$user);
+    file_put_contents(getenv('KREAFLOW_HTML_TEST_OUTPUT'),'<!doctype html><html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font-family:Arial,sans-serif;margin:16px;color:#333}a{color:#444}.button,.butAction{font:inherit;padding:8px 12px;border:1px solid #aaa;background:#eee;text-decoration:none}table{width:100%}th{text-align:left}.liste_titre{background:#eee}select{font:inherit}</style><style>'.file_get_contents(__DIR__.'/../css/vacation_monthly.css').'</style>'.$body.'</html>');
+}
 print "Monthly vacation regression checks passed\n";
