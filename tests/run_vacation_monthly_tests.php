@@ -85,7 +85,7 @@ if (!function_exists('dol_escape_htmltag')) { function dol_escape_htmltag($value
 if (!function_exists('dol_buildpath')) { function dol_buildpath($path,$mode=0) { return '/custom'.$path; } }
 if (!function_exists('dolGetButtonAction')) {
     function dolGetButtonAction($label,$text='',$type='default',$url='',$id='',$right=1,$params=array()) {
-        return '<a class="butAction" id="'.dol_escape_htmltag($id).'" href="'.dol_escape_htmltag($url).'">'.dol_escape_htmltag($label).'</a>';
+        return '<a class="'.dol_escape_htmltag($params['attr']['classOverride']??'butAction').'" id="'.dol_escape_htmltag($id).'" href="'.dol_escape_htmltag($url).'">'.dol_escape_htmltag($label).'</a>';
     }
 }
 class MonthlyTemplateLang {
@@ -119,6 +119,7 @@ checkMonthly(strpos($html,'<article')===false && strpos($html,'<nav')===false,'N
 checkMonthly(strpos($html,'zsvacations.php')===false && strpos($html,'month_report.php')===false,'No annual planner button');
 checkMonthly(strpos($html,'Os períodos são repartidos')===false,'Remove method paragraph');
 checkMonthly(strpos($html,'name="month"')===false,'Year-only filtering');
+checkMonthly(strpos($html,'class="button" id="vacations-monthly-print"')!==false,'PDF uses native neutral button class');
 if (getenv('KREAFLOW_HTML_TEST_OUTPUT')) {
     $records=array(monthlyLeave(31,'2026-01-30 03:00:00','2026-02-03 03:00:00'),monthlyLeave(32,'2026-06-29 03:00:00','2026-06-30 03:00:00',1));
     $fixture=$project($records); $fixture['has_vacation_type']=true;
