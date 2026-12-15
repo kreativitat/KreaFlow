@@ -1,0 +1,76 @@
+<?php
+/* Copyright (C) 2026 Kreativität Works <mail@kreativitat.com> */
+define('DOL_DOCUMENT_ROOT', getenv('DOLIBARR_TEST_ROOT') ?: dirname(__DIR__, 3));
+require_once __DIR__ . '/../class/KreaFlowMonthlyVacationReport.class.php';
+function checkMonthly($ok, $message) { if (!$ok) throw new RuntimeException($message); }
+function monthlyLeave($id, $start, $end, $mode = 0, $minutes = 0) {
+    return (object) array('rowid'=>$id, 'fk_user'=>77, 'firstname'=>'Synthetic', 'lastname'=>'Employee',
+        'ref_employee'=>'T77', 'date_start'=>$start, 'date_end'=>$end, 'halfday'=>$mode,
+        'minutes_total'=>$minutes, 'day_change_hour'=>3);
+}
+$project = function ($records, $year=2026) { return KreaFlowMonthlyVacationReport::project($year, $records); };
+$r=$project(array(monthlyLeave(1,'2026-01-30 03:00:00','2026-02-03 03:00:00')));
+checkMonthly(count($r['months'])===12, 'Keep all twelve ordered month sections');
+checkMonthly($r['months'][1][77]['calendar_days']==2 && $r['months'][2][77]['calendar_days']==2,'Split cross-month leave');
+checkMonthly($r['months'][1][77]['periods'][0]['end']==='2026-01-31','Clip January end');
+checkMonthly($r['months'][2][77]['periods'][0]['start']==='2026-02-01','Clip February start');
+checkMonthly($r['months'][2][77]['periods'][0]['id']===1,'Preserve source reference across months');
+checkMonthly($r['months'][1][77]['weekdays']==1 && $r['months'][2][77]['weekdays']==1,'Count weekdays within each month');
+checkMonthly($r['months'][3]===array(),'No employees without leave in the month');
+$r=$project(array(monthlyLeave(2,'2026-01-31 03:00:00','2026-02-01 03:00:00')));
+checkMonthly($r['months'][2]===array(),'Exclusive month boundary must not add another month');
+$r=$project(array(monthlyLeave(3,'2025-12-30 03:00:00','2026-01-03 03:00:00')));
+checkMonthly($r['months'][1][77]['calendar_days']==2 && $r['months'][12]===array(),'Clip cross-year period');
+foreach (array(array('2026-03-28 03:00:00','2026-03-31 03:00:00',3),array('2026-10-24 03:00:00','2026-10-27 03:00:00',10)) as $case) {
+    $r=$project(array(monthlyLeave(4,$case[0],$case[1])));
+    checkMonthly($r['months'][$case[2]][77]['calendar_days']==3,'DST must preserve calendar days');
+}
+$r=$project(array(monthlyLeave(5,'2024-02-28 03:00:00','2024-03-01 03:00:00')),2024);
+checkMonthly($r['months'][2][77]['calendar_days']==2 && $r['months'][3]===array(),'Leap day preserved');
+$r=$project(array(monthlyLeave(6,'2026-01-31 23:00:00','2026-02-01 05:00:00',2)));
+checkMonthly(abs($r['months'][1][77]['calendar_days']-.5)<.00001 && abs($r['months'][2][77]['calendar_days']-.25)<.00001,'Allocate hourly leave across operational months');
+$r=$project(array(monthlyLeave(7,'2026-02-02 03:00:00','2026-02-03 03:00:00',1)));
+checkMonthly($r['months'][2][77]['calendar_days']==.5 && $r['months'][2][77]['weekdays']==.5,'Half day');
+$r=$project(array(monthlyLeave(8,'2026-02-02 03:00:00','2026-02-02 05:00:00',3,120)));
+checkMonthly($r['months'][2][77]['calendar_days']==.25,'Minutes use configured working day');
+$leave=monthlyLeave(9,'2026-02-02 03:00:00','2026-02-03 03:00:00');
+$r=$project(array($leave,$leave));
+checkMonthly($r['months'][2][77]['calendar_days']==1 && count($r['months'][2][77]['periods'])===2,'Cap employee total but retain all source periods');
+$r=$project(array(monthlyLeave(10,'invalid','invalid')));
+checkMonthly($r['invalid_records']===1,'Invalid source disclosed');
+$conf=(object)array('entity'=>7,'dolizsynch'=>(object)array('enabled'=>1));
+$user=(object)array('socid'=>0,'rights'=>(object)array('dolizsynch'=>(object)array('shift'=>(object)array(), 'vacations_monthly'=>(object)array('read'=>1))));
+checkMonthly(KreaFlowMonthlyVacationReport::canRead($conf,$user),'Monthly-only reader allowed');
+checkMonthly(!KreaFlowVacationReport::canRead($conf,$user),'Monthly grant must not grant annual access');
+$user->socid=8; checkMonthly(!KreaFlowMonthlyVacationReport::canRead($conf,$user),'External denied');
+$user->socid=0; $conf->dolizsynch->enabled=0; checkMonthly(!KreaFlowMonthlyVacationReport::canRead($conf,$user),'Disabled provider denied');
+$conf->dolizsynch->enabled=1; $user->rights->dolizsynch->vacations_monthly->read=0;
+class MonthlyNoQueryDb { public function query($sql) { throw new RuntimeException('QUERIED'); } }
+try { KreaFlowMonthlyVacationReport::load(new MonthlyNoQueryDb(),$conf,$user,2026); throw new RuntimeException('Unexpected access'); }
+catch(RuntimeException $e) { checkMonthly($e->getMessage()==='Monthly vacation report access denied','Deny before SQL'); }
+$user->rights->dolizsynch->shift->schedule_vacations_view=1;
+checkMonthly(KreaFlowMonthlyVacationReport::canRead($conf,$user),'Existing annual readers retain access');
+class MonthlyFixtureDb {
+    public $queries=array(); private $rows=array();
+    public function escape($value) { return addslashes($value); }
+    public function query($sql) {
+        $this->queries[]=$sql;
+        if (strpos($sql,'c_holiday_types')!==false) $this->rows=array((object)array('rowid'=>3,'code'=>'CP','label'=>'Vacation'));
+        elseif(strpos($sql,'MIN(')!==false) $this->rows=array((object)array('first_date'=>'2025-01-01','last_date'=>'2027-01-01'));
+        else $this->rows=array(monthlyLeave(11,'2026-01-01 03:00:00','2026-01-02 03:00:00'));
+        return true;
+    }
+    public function fetch_object($result) { return array_shift($this->rows); }
+    public function free($result) {}
+}
+if (!defined('MAIN_DB_PREFIX')) define('MAIN_DB_PREFIX','llx_');
+if (!function_exists('getDolGlobalString')) { function getDolGlobalString($key,$default='') { return $default; } }
+$db=new MonthlyFixtureDb(); $r=KreaFlowMonthlyVacationReport::load($db,$conf,$user,2026);
+checkMonthly(count($db->queries)===3,'Bounded source query count');
+foreach(array_slice($db->queries,1) as $sql) {
+    checkMonthly(strpos($sql,'l.entity IS NULL OR l.entity IN (0, 7)')!==false,'Active company/global leave boundary in every source query');
+    checkMonthly(strpos($sql,'l.fk_type IN (3)')!==false,'Vacation-only source queries');
+}
+checkMonthly(strpos($db->queries[0],'active = 1 AND entity IN (0, 7)')!==false,'Match annual type activation and ownership');
+checkMonthly(in_array(2025,$r['years']) && in_array(2027,$r['years']),'Source years retained');
+print "Monthly vacation regression checks passed\n";

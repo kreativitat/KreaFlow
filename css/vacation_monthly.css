@@ -1,0 +1,34 @@
+.kf-vacation-monthly { margin: 20px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: var(--colorbackbody, #fff); min-width: 0; overflow-x: hidden; }
+.kf-vacation-monthly * { box-sizing: border-box; }
+.kf-vacation-monthly h2 { margin: 0; font-size: 20px; }
+.kf-vacation-monthly-header, .kf-vacation-monthly-controls, .kf-vacation-monthly-controls form { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.kf-vacation-monthly-header { justify-content: space-between; }
+.kf-vacation-monthly-controls .butAction { margin: 0; }
+.kf-vacation-monthly-navigation { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 16px 0; border-bottom: 1px solid #ddd; }
+.kf-vacation-monthly-section { margin-top: 28px; scroll-margin-top: 70px; }
+.kf-vacation-monthly-section > h2 { padding-bottom: 8px; border-bottom: 1px solid #ddd; }
+.kf-vacation-monthly-employee { margin-top: 20px; break-inside: avoid; }
+.kf-vacation-monthly-employee h3 { margin: 0 0 6px; font-size: 16px; overflow-wrap: anywhere; }
+.kf-vacation-monthly-total { margin: 0 0 10px; }
+.kf-vacation-monthly-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.kf-vacation-monthly-table th, .kf-vacation-monthly-table td { padding: 8px 10px; text-align: left; border: 1px solid #e0e0e0; overflow-wrap: anywhere; }
+.kf-vacation-monthly a:focus-visible, .kf-vacation-monthly button:focus-visible, .kf-vacation-monthly select:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media screen and (max-width: 767px) {
+    .kf-vacation-monthly { margin: 4px; padding: 12px; }
+    .kf-vacation-monthly-header { align-items: flex-start; }
+    .kf-vacation-monthly-controls { width: 100%; }
+    .kf-vacation-monthly select, .kf-vacation-monthly button { font-size: 16px; max-width: 100%; }
+    .kf-vacation-monthly-table, .kf-vacation-monthly-table tbody, .kf-vacation-monthly-table tr, .kf-vacation-monthly-table td { display: block; width: 100%; }
+    .kf-vacation-monthly-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+    .kf-vacation-monthly-table tr { margin-bottom: 10px; border: 1px solid #e0e0e0; }
+    .kf-vacation-monthly-table td { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; border: 0; border-bottom: 1px solid #eee; }
+    .kf-vacation-monthly-table td::before { content: attr(data-label); font-weight: 600; }
+}
+@media print {
+    .kf-vacation-monthly { margin: 0; padding: 0; border: 0; overflow: visible; }
+    .kf-vacation-monthly-controls, .kf-vacation-monthly-navigation { display: none; }
+    .kf-vacation-monthly a { color: #000; text-decoration: none; }
+    .kf-vacation-monthly-section { break-before: page; margin-top: 0; }
+    .kf-vacation-monthly-section:first-of-type { break-before: auto; }
+    .kf-vacation-monthly-table thead { display: table-header-group; }
+}

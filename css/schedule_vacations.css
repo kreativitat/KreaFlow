@@ -235,3 +235,12 @@
 		margin: 15mm;
 	}
 }
+
+/* Keep report navigation and year selection within narrow native pages. */
+.vacations-header, .vacations-filters { flex-wrap: wrap; min-width: 0; }
+@media screen and (max-width: 767px) {
+    .vacations-container { margin: 4px; padding: 12px; overflow-x: hidden; }
+    .vacations-header h2 { overflow-wrap: anywhere; }
+    .vacations-filters { width: 100%; }
+    .vacations-filters select { font-size: 16px; }
+}
