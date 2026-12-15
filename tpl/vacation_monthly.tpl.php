@@ -19,7 +19,7 @@
             <?php if ($report):
                 $printLabel = $langs->trans('Print') . ' / PDF';
                 echo dolGetButtonAction($printLabel, '', 'default', dol_buildpath('/kreaflow/leaves/zsvacations_monthly_print.php', 1) . '?year=' . (int) $selectedYear,
-                    'vacations-monthly-print', 1, array('classOverride' => 'button', 'attr' => array('target' => '_blank', 'rel' => 'noopener noreferrer')));
+                    'vacations-monthly-print', 1, array('attr' => array('classOverride' => 'button', 'target' => '_blank', 'rel' => 'noopener noreferrer')));
             endif; ?>
         </div>
     </div>
