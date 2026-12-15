@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const height = Math.ceil(Math.max(...rows.map(row => row.getBoundingClientRect().height)));
         table.style.setProperty('--kf-vacation-row-height', `${height}px`);
     };
+    window.matchMedia('(max-width: 767px)').addEventListener('change', sizeRows);
     sizeRows();
     let width = table.getBoundingClientRect().width;
     new ResizeObserver(() => {
