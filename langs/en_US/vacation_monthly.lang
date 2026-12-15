@@ -10,3 +10,5 @@ VacationMonthlyMethod=Periods are clipped to each month using their working-day 
 VacationMonthlyReadError=Unable to load vacations. Please try again.
 VacationMonthlyInvalid=%s invalid vacation records were excluded.
 VacationMonthlyNoType=No active vacation type is configured.
+VacationMonthlyEmployee=Employee
+VacationMapMenu=Vacation calendar

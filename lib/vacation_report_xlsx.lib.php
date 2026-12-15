@@ -13,6 +13,7 @@ function kreaflow_vacation_report_workbook(array $report, $selectedMonth, $compa
 {
 	require_once DOL_DOCUMENT_ROOT . '/includes/phpoffice/phpspreadsheet/src/autoloader.php';
 	require_once DOL_DOCUMENT_ROOT . '/includes/Psr/autoloader.php';
+	$report = KreaFlowVacationReport::withoutEmptyEmployees($report);
 	$book = new Spreadsheet();
 	$book->getProperties()->setCreator('Kreativität Works')->setTitle($langs->trans('VacationMapTitle', $report['year']));
 	$summary = $book->getActiveSheet();
@@ -59,6 +60,10 @@ function kreaflow_vacation_report_workbook(array $report, $selectedMonth, $compa
 	foreach (range(3, 19) as $col) $summary->getColumnDimension(Coordinate::stringFromColumnIndex($col))->setWidth($col < 15 ? 11 : 18);
 	foreach ($months as $month => $label) {
 		if ($selectedMonth && $selectedMonth !== $month) continue;
+		$monthReport = KreaFlowVacationReport::withoutEmptyEmployees($report, $month);
+		if (!$monthReport['employees']) continue;
+		$monthEmployees = array_values($monthReport['employees']);
+		$monthLastRow = count($monthEmployees) + 5;
 		$sheet = $book->createSheet();
 		$sheet->setTitle($label);
 		$first = new DateTimeImmutable(sprintf('%04d-%02d-01', $report['year'], $month));
@@ -71,12 +76,12 @@ function kreaflow_vacation_report_workbook(array $report, $selectedMonth, $compa
 			$column = Coordinate::stringFromColumnIndex($day + 2);
 			$sheet->getColumnDimension($column)->setWidth(5);
 			if ((int) $first->modify('+' . ($day - 1) . ' days')->format('N') >= 6) {
-				$sheet->getStyle($column . '6:' . $column . $lastRow)->getFill()->setFillType('solid')->getStartColor()->setRGB('EEF0F2');
+				$sheet->getStyle($column . '6:' . $column . $monthLastRow)->getFill()->setFillType('solid')->getStartColor()->setRGB('EEF0F2');
 			}
 		}
 		$totalColumn = Coordinate::stringFromColumnIndex($count + 3);
 		$sheet->getColumnDimension($totalColumn)->setWidth(10);
-		foreach (array_values($report['employees']) as $index => $employee) {
+		foreach ($monthEmployees as $index => $employee) {
 			$row = $index + 6;
 			$writeText($sheet, 'A' . $row, $employee['name']);
 			$writeText($sheet, 'B' . $row, $employee['number']);
@@ -89,7 +94,7 @@ function kreaflow_vacation_report_workbook(array $report, $selectedMonth, $compa
 			}
 			$sheet->setCellValue($totalColumn . $row, $employee['months'][$month]);
 		}
-		$sheet->getStyle('C6:' . $totalColumn . $lastRow)->getNumberFormat()->setFormatCode('0.####');
+		$sheet->getStyle('C6:' . $totalColumn . $monthLastRow)->getNumberFormat()->setFormatCode('0.####');
 	}
 	$book->setActiveSheetIndex(0);
 	return $book;

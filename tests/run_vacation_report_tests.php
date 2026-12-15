@@ -42,4 +42,24 @@ checkVacation(!KreaFlowVacationReport::canRead($conf,$user),'Permission denied')
 class VacationNoQueryDb { public function query($sql) { throw new RuntimeException('QUERIED'); } }
 try { KreaFlowVacationReport::load(new VacationNoQueryDb(),$conf,$user,2026,'2026-11-16'); throw new RuntimeException('Access allowed'); }
 catch (RuntimeException $e) { checkVacation($e->getMessage()==='Vacation report access denied','Deny before SQL'); }
+$active=$make('2026-01-01 03:00:00','2026-01-01 05:00:00',3,120);
+$r=$project(array($active));
+$empty=$r['employees'][823]; $empty['name']='Empty employee'; $empty['scheduled']=0; $empty['months']=array_fill(1,12,0); $empty['days']=array();
+$r['employees'][824]=$empty;
+$filtered=KreaFlowVacationReport::withoutEmptyEmployees($r);
+checkVacation(array_keys($filtered['employees'])===array(823),'Hide zero-year employees while retaining fractional leave and IDs');
+checkVacation(count($r['employees'])===2 && $filtered['employees'][823]===$r['employees'][823],'Do not mutate source, quotas or totals');
+checkVacation(KreaFlowVacationReport::withoutEmptyEmployees($r,2)['employees']===array(),'Skip month without leave');
+checkVacation(count(KreaFlowVacationReport::withoutEmptyEmployees($r,1)['employees'])===1,'Monthly roster includes only employees with leave');
+if (!function_exists('dol_escape_htmltag')) { function dol_escape_htmltag($text) { return htmlspecialchars((string)$text,ENT_QUOTES,'UTF-8'); } }
+class VacationTemplateLang { public function trans($key,...$args) { return $key; } }
+$langs=new VacationTemplateLang(); $selectedYear=2026; $selectedMonth=0; $today='2026-11-16'; $companyName='Synthetic company';
+$months=array(); for($month=1;$month<=12;$month++) $months[$month]='Month'.$month;
+$report=$r; $report['has_vacation_type']=true; $report['holidays']=array();
+ob_start(); require __DIR__.'/../tpl/vacation_report.tpl.php'; $html=ob_get_clean();
+checkVacation(strpos($html,'Empty employee')===false,'Empty employee absent from desktop and phone layouts');
+checkVacation(strpos($html,'id="vacation-month-1"')!==false && strpos($html,'id="vacation-month-2"')===false,'Only occupied month sections rendered');
+$selectedMonth=2;
+ob_start(); require __DIR__.'/../tpl/vacation_report.tpl.php'; $html=ob_get_clean();
+checkVacation(strpos($html,'id="vacation-summary"')!==false && strpos($html,'id="vacation-month-1"')===false,'Annual summary survives empty selected month');
 print "Vacation report regression checks passed\n";

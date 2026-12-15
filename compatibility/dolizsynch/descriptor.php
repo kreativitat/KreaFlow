@@ -1166,6 +1166,20 @@ class modDoliZSynch extends DolibarrModules
 				'target' => '',
 				'user' => 0,
 			);
+			$this->menu[] = array(
+				'fk_menu' => 'fk_mainmenu=' . $vacationMainMenu . ',fk_leftmenu=' . $vacationMainMenu . '_leaves',
+				'type' => 'left',
+				'titre' => 'VacationMapMenu',
+				'mainmenu' => $vacationMainMenu,
+				'leftmenu' => $vacationMainMenu . '_vacation_calendar',
+				'url' => '/kreaflow/leaves/month_report.php',
+				'langs' => 'vacation_monthly@kreaflow',
+				'position' => $vacationMainMenu === 'degema' ? 3314 : 3333,
+				'enabled' => '$conf->' . $vacationMainMenu . '->enabled',
+				'perms' => '$user->rights->dolizsynch->shift->schedule_vacations_view',
+				'target' => '',
+				'user' => 0,
+			);
 		}
 
 		foreach ($this->menu as &$vacationMenu) {

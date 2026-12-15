@@ -54,7 +54,7 @@ try {
     $before = array(
         'rights' => monthlyInstallRows($db, 'SELECT * FROM ' . MAIN_DB_PREFIX . 'rights_def WHERE id IN (' . $rightId . ',' . $writeRightId . ')'),
         'grants' => monthlyInstallRows($db, 'SELECT * FROM ' . MAIN_DB_PREFIX . 'usergroup_rights WHERE fk_id IN (' . $rightId . ',' . $writeRightId . ')'),
-        'menus' => monthlyInstallRows($db, 'SELECT * FROM ' . MAIN_DB_PREFIX . "menu WHERE leftmenu IN ('degema_leaves','hrm_leaves','degema_schedule_vacations','hrm_schedule_vacations','degema_vacations_monthly','hrm_vacations_monthly') ORDER BY rowid"),
+        'menus' => monthlyInstallRows($db, 'SELECT * FROM ' . MAIN_DB_PREFIX . "menu WHERE leftmenu IN ('degema_leaves','hrm_leaves','degema_schedule_vacations','hrm_schedule_vacations','degema_vacations_monthly','hrm_vacations_monthly','degema_vacation_calendar','hrm_vacation_calendar') ORDER BY rowid"),
     );
     foreach ($before['rights'] as $right) {
         if ($right['module'] !== 'dolizsynch' || $right['perms'] !== 'vacations_monthly' || $right['subperms'] !== ($rightDefinitions[(int)$right['id']] ?? '')) {
@@ -63,9 +63,9 @@ try {
     }
     $templates = array();
     foreach ((new modDoliZSynch($db))->menu as $menu) {
-        if (in_array($menu['leftmenu'] ?? '', array('degema_vacations_monthly','hrm_vacations_monthly'), true)) { $templates[$menu['mainmenu']]=$menu; }
+        if (in_array($menu['leftmenu'] ?? '', array('degema_vacations_monthly','hrm_vacations_monthly','degema_vacation_calendar','hrm_vacation_calendar'), true)) { $templates[$menu['leftmenu']]=$menu; }
     }
-    if (count($templates)!==2) { throw new RuntimeException('Monthly menu definitions missing'); }
+    if (count($templates)!==4) { throw new RuntimeException('Vacation report menu definitions missing'); }
     $changes = array('rights'=>0, 'grants'=>0, 'menus'=>0, 'parents'=>0, 'edit_grants'=>0);
     $apply = isset($options['apply']);
     if ($apply) {
@@ -140,14 +140,15 @@ try {
             throw new RuntimeException('Parent visibility update failed');
         }
     }
-    foreach ($templates as $mainmenu=>$definition) {
+    foreach ($templates as $definition) {
+        $mainmenu = $definition['mainmenu'];
         $anchors = array_values(array_filter($before['menus'], function ($row) use ($mainmenu) { return $row['leftmenu']===$mainmenu . '_schedule_vacations'; }));
         if (!$anchors) { throw new RuntimeException('An annual menu anchor is missing'); }
         foreach ($anchors as $anchor) {
             if ((int)$anchor['entity']!==0 && !isset($enabledEntities[(int)$anchor['entity']])) { continue; }
             $matches = array_values(array_filter($before['menus'], function ($row) use ($anchor,$definition) { return (int)$row['entity']===(int)$anchor['entity'] && $row['leftmenu']===$definition['leftmenu']; }));
             if ($matches) {
-                if (count($matches)!==1 || $matches[0]['url']!==$definition['url'] || $matches[0]['perms']!==$permission) { throw new RuntimeException('Existing monthly menu differs; review it'); }
+                if (count($matches)!==1 || $matches[0]['url']!==$definition['url'] || $matches[0]['perms']!==$definition['perms']) { throw new RuntimeException('Existing vacation report menu differs; review it'); }
                 continue;
             }
             $changes['menus']++;
@@ -161,7 +162,7 @@ try {
             try { $conf->entity=$menu->entity; $id=$menu->create($actor); } finally { $conf->entity=$originalEntity; }
             if ($id<=0) { throw new RuntimeException('Native menu creation failed'); }
             $verified=monthlyInstallRows($db,'SELECT entity,leftmenu,perms,url FROM ' . MAIN_DB_PREFIX . 'menu WHERE rowid=' . (int)$id);
-            if (count($verified)!==1 || (int)$verified[0]['entity']!==$menu->entity || $verified[0]['perms']!==$permission || $verified[0]['url']!==$definition['url']) { throw new RuntimeException('Menu readback failed'); }
+            if (count($verified)!==1 || (int)$verified[0]['entity']!==$menu->entity || $verified[0]['perms']!==$definition['perms'] || $verified[0]['url']!==$definition['url']) { throw new RuntimeException('Menu readback failed'); }
         }
     }
     if ($apply && $db->commit()<=0) { throw new RuntimeException('Metadata commit failed'); }

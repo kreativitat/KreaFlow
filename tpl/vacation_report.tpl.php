@@ -4,6 +4,14 @@
  */
 $escape = function ($text) { return dol_escape_htmltag((string) $text); };
 $number = function ($value) { return $value === null ? '—' : KreaFlowVacationReport::number($value); };
+$report = KreaFlowVacationReport::withoutEmptyEmployees($report);
+$monthReports = array();
+foreach ($months as $month => $unused) {
+    $monthReport = KreaFlowVacationReport::withoutEmptyEmployees($report, $month);
+    if ((!$selectedMonth || $selectedMonth === $month) && $monthReport['employees']) {
+        $monthReports[$month] = $monthReport;
+    }
+}
 $shortDays = array('ShortSunday', 'ShortMonday', 'ShortTuesday', 'ShortWednesday', 'ShortThursday', 'ShortFriday', 'ShortSaturday');
 $summaryFields = array('scheduled' => 'VacationMapScheduled', 'entitlement' => 'VacationMapEntitlement',
 	'unplanned' => 'VacationMapUnplanned', 'elapsed' => 'VacationMapElapsed', 'remaining' => 'VacationMapRemaining');
@@ -18,7 +26,7 @@ $summaryFields = array('scheduled' => 'VacationMapScheduled', 'entitlement' => '
 <?php else: ?>
 <nav class="kf-vacation-jump" aria-label="<?php echo $escape($langs->trans('VacationMapNavigation')); ?>">
 <a href="#vacation-summary"><?php echo $escape($langs->trans('VacationMapSummary')); ?></a>
-<?php foreach ($months as $month => $monthName): if ($selectedMonth && $month !== $selectedMonth) continue; ?>
+<?php foreach ($monthReports as $month => $monthReport): $monthName = $months[$month]; ?>
 <a href="#vacation-month-<?php echo $month; ?>"><?php echo $escape($monthName); ?></a>
 <?php endforeach; ?>
 </nav>
@@ -46,8 +54,9 @@ $summaryFields = array('scheduled' => 'VacationMapScheduled', 'entitlement' => '
 <?php foreach ($summaryFields as $field => $label): ?><div><dt><?php echo $escape($langs->trans($label)); ?></dt><dd><?php echo $number($employee[$field]); ?></dd></div><?php endforeach; ?>
 </dl></article><?php endforeach; ?>
 </div></section>
+<?php if (!$monthReports): ?><div class="info"><?php echo $escape($langs->trans('NoDataFound')); ?></div><?php endif; ?>
 <p class="kf-vacation-legend"><span class="kf-vacation-swatch"></span> <?php echo $escape($langs->trans('VacationMapScheduled')); ?> <span class="kf-vacation-swatch kf-vacation-weekend"></span> <?php echo $escape($langs->trans('VacationMapWeekend')); ?> <span class="kf-vacation-swatch kf-vacation-holiday"></span> <?php echo $escape($langs->trans('VacationMapPublicHoliday')); ?></p>
-<?php foreach ($months as $month => $monthName): if ($selectedMonth && $month !== $selectedMonth) continue;
+<?php foreach ($monthReports as $month => $monthReport): $monthName = $months[$month];
 	$first = new DateTimeImmutable(sprintf('%04d-%02d-01', $selectedYear, $month), new DateTimeZone('Europe/Lisbon'));
 	$daysInMonth = (int) $first->format('t');
 ?>
@@ -60,14 +69,14 @@ $summaryFields = array('scheduled' => 'VacationMapScheduled', 'entitlement' => '
 <?php for ($day = 1; $day <= $daysInMonth; $day++): $date = $first->modify('+' . ($day - 1) . ' days'); ?>
 <th scope="col" class="<?php echo isset($report['holidays'][$date->format('Y-m-d')]) ? 'kf-vacation-holiday' : ((int) $date->format('N') >= 6 ? 'kf-vacation-weekend' : ''); ?>"><span><?php echo $day; ?></span><small><?php echo $escape($langs->trans($shortDays[(int) $date->format('w')])); ?></small></th>
 <?php endfor; ?><th scope="col"><?php echo $escape($langs->trans('Total')); ?></th></tr></thead><tbody>
-<?php foreach ($report['employees'] as $employee): ?>
+<?php foreach ($monthReport['employees'] as $employee): ?>
 <tr class="oddeven"><th scope="row"><?php echo $escape($employee['name']); ?></th><td><?php echo $escape($employee['number']); ?></td>
 <?php for ($day = 1; $day <= $daysInMonth; $day++): $iso = sprintf('%04d-%02d-%02d', $selectedYear, $month, $day); $value = $employee['days'][$iso] ?? 0; ?>
 <td class="<?php echo $value ? 'kf-vacation-mark' : ((int) $first->modify('+' . ($day - 1) . ' days')->format('N') >= 6 ? 'kf-vacation-weekend' : ''); ?>"><?php echo $value ? $number($value) : ''; ?></td>
 <?php endfor; ?><td class="kf-vacation-total"><?php echo $number($employee['months'][$month]); ?></td></tr>
 <?php endforeach; ?></tbody></table>
 <div class="kf-vacation-mobile">
-<?php foreach ($report['employees'] as $employee): ?>
+<?php foreach ($monthReport['employees'] as $employee): ?>
 <article class="kf-vacation-card"><h3><?php echo $escape($employee['name']); ?></h3>
 <p><?php echo $escape($langs->trans('VacationMapEmployeeNumber')); ?>: <?php echo $escape($employee['number'] ?: '—'); ?> · <?php echo $escape($langs->trans('Total')); ?>: <strong><?php echo $number($employee['months'][$month]); ?></strong></p>
 <div class="kf-vacation-phone-calendar" role="list" aria-label="<?php echo $escape($monthName); ?>">

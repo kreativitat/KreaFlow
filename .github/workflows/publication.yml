@@ -62,7 +62,7 @@ jobs:
         run: |
           php tests/run_public_configuration_tests.php
           php tests/run_vacation_report_tests.php
-          php tests/run_vacation_monthly_tests.php
+          KREAFLOW_HTML_TEST_OUTPUT=/tmp/monthly-vacation-fixture.html php tests/run_vacation_monthly_tests.php
           KREAFLOW_PDF_TEST_OUTPUT=/tmp/monthly-vacation-fixture.pdf php tests/run_vacation_monthly_pdf_tests.php
           php tests/run_forecast_calculation_tests.php
           php tests/run_kitchen_tests.php
@@ -76,7 +76,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: monthly-vacation-print-fixture
-          path: /tmp/monthly-vacation-fixture.pdf
+          path: |
+            /tmp/monthly-vacation-fixture.pdf
+            /tmp/monthly-vacation-fixture.html
           retention-days: 7
   frontend:
     name: Frontend build

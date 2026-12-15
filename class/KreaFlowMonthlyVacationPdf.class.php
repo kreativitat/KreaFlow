@@ -28,7 +28,6 @@ class KreaFlowMonthlyVacationPdf
         $pdf->SetFont(pdf_getPDFFont($langs), '', 9);
         $title = self::escape($langs->transnoentities('VacationMonthlyTitle', (int) $report['year']));
         $pdf->writeHTML('<h1 style="font-size:16pt;">' . $title . '</h1><p>' . self::escape($companyName) . '</p>', true, false, true, false);
-        $pdf->writeHTML('<p style="color:#555555;">' . self::escape($langs->transnoentities('VacationMonthlyMethod')) . '</p>', true, false, true, false);
         if (!empty($report['invalid_records'])) {
             $pdf->writeHTML('<p>' . self::escape($langs->transnoentities('VacationMonthlyInvalid', (int) $report['invalid_records'])) . '</p>', true, false, true, false);
         }
