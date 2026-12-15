@@ -67,3 +67,7 @@
 
 /* Use the native white page canvas only on this report. */
 body.kf-native:has(.kf-vacation-monthly) { --kf-background: #fff; }
+
+@media screen and (min-width: 768px) {
+    .kf-vacation-monthly-period { height: var(--kf-vacation-row-height, auto); }
+}

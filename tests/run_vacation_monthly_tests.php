@@ -130,6 +130,6 @@ $grouped=$project(array(monthlyLeave(41,'2026-01-05 03:00:00','2026-01-06 03:00:
 $grouped['has_vacation_type']=true;
 $groupedHtml=renderMonthlyFixture($grouped,$conf,$user);
 checkMonthly(substr_count($groupedHtml,'/user/card.php?id=77')===1,'Employee name appears once per month');
-checkMonthly(substr_count($groupedHtml,'class="kf-vacation-monthly-total"')===1,'Monthly totals appear once per employee');
+checkMonthly(substr_count($groupedHtml,'class="kf-vacation-monthly-total"')===0,'Employee names have no totals subtitle');
 checkMonthly(strpos($groupedHtml,'LV41')!==false && strpos($groupedHtml,'LV42')!==false,'All grouped periods remain visible');
 print "Monthly vacation regression checks passed\n";
