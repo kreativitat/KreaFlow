@@ -1,3 +1,4 @@
+Monthly vacation report: equal period row heights and employee names without totals subtitles on screen and PDF.
 # CHANGELOG MODULE KREAFLOW FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
 ## Unreleased
