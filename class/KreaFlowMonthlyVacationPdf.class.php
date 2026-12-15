@@ -80,9 +80,10 @@ class KreaFlowMonthlyVacationPdf
             }
         }
         $pages = $pdf->getNumPages();
-        $pdf->SetAutoPageBreak(false, 0);
         for ($page = 1; $page <= $pages; $page++) {
             $pdf->setPage($page);
+            // setPage restores that page's saved break settings. Disable them afterwards.
+            $pdf->SetAutoPageBreak(false, 0);
             $pdf->SetY(-11);
             $pdf->SetFont('', '', 8);
             $pdf->Cell(0, 5, $langs->transnoentities('Page') . ' ' . $page . ' / ' . $pages, 0, 0, 'C');
