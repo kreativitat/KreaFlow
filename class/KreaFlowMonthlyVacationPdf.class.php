@@ -39,29 +39,24 @@ class KreaFlowMonthlyVacationPdf
                 $pdf->AddPage('P', 'A4');
             }
             $monthName = $langs->transnoentities('Month' . sprintf('%02d', $month));
-            $pdf->writeHTML('<h2 style="font-size:12pt;">' . self::escape($monthName) . '</h2>', true, false, true, false);
             if (!$employees) {
+            $pdf->writeHTML('<h2 style="font-size:12pt;">' . self::escape($monthName) . '</h2>', true, false, true, false);
                 $pdf->writeHTML('<p style="color:#555555;">' . self::escape($langs->transnoentities('VacationMonthlyEmpty')) . '</p>', true, false, true, false);
                 continue;
             }
+            $widths = array(32, 12, 16, 16, 12, 12);
+            $labels = array('VacationMonthlyEmployee', 'Ref', 'DateStart', 'EndDate', 'VacationMonthlyWeekdays', 'VacationMonthlyCalendarDays');
+            $table = '<table border="0" cellpadding="4" cellspacing="0" width="100%"><thead>';
+            $table .= '<tr><th colspan="6"><b>' . self::escape($monthName) . '</b></th></tr>';
+            $table .= '<tr style="font-weight:bold;background-color:#f1f3f5;">';
+            foreach ($labels as $index => $label) {
+                $table .= '<th width="' . $widths[$index] . '%">' . self::escape($langs->transnoentities($label)) . '</th>';
+            }
+            $table .= '</tr></thead><tbody>';
             foreach ($employees as $employee) {
-                // Leave room for the repeated employee/table header and at least one source row.
-                if ($pdf->GetY() > $pdf->getPageHeight() - 60) {
-                    $pdf->AddPage('P', 'A4');
-                }
-                $table = '<table border="1" cellpadding="4" cellspacing="0" width="100%"><thead>';
-                $table .= '<tr style="background-color:#f1f3f5;"><th colspan="5"><b>' . self::escape($monthName . ' - ' . $employee['name']) . '</b><br>';
-                $table .= self::escape(KreaFlowVacationReport::number($employee['calendar_days']) . ' ' . $langs->transnoentities('VacationMonthlyCalendarDays'));
-                $table .= ' (' . self::escape(KreaFlowVacationReport::number($employee['weekdays']) . ' ' . $langs->transnoentities('VacationMonthlyWeekdays')) . ')</th></tr>';
-                $table .= '<tr style="font-weight:bold;background-color:#f8f9fa;">';
-                $widths = array(12, 24, 24, 20, 20);
-                $labels = array('Ref', 'DateStart', 'EndDate', 'VacationMonthlyWeekdays', 'VacationMonthlyCalendarDays');
-                foreach ($labels as $index => $label) {
-                    $table .= '<th width="' . $widths[$index] . '%">' . self::escape($langs->transnoentities($label)) . '</th>';
-                }
-                $table .= '</tr></thead><tbody>';
-                foreach ($employee['periods'] as $period) {
+                foreach ($employee['periods'] as $periodIndex => $period) {
                     $values = array(
+                        $employee['name'],
                         'LV' . (int) $period['id'],
                         (new DateTimeImmutable($period['start']))->format('d/m/Y'),
                         (new DateTimeImmutable($period['end']))->format('d/m/Y'),
@@ -70,14 +65,21 @@ class KreaFlowMonthlyVacationPdf
                     );
                     $table .= '<tr nobr="true">';
                     foreach ($values as $index => $value) {
-                        $table .= '<td width="' . $widths[$index] . '%">' . self::escape($value) . '</td>';
+                        $content = self::escape($value);
+                        if ($index === 0 && $periodIndex === 0) {
+                            $total = KreaFlowVacationReport::number($employee['calendar_days']) . ' ' . $langs->transnoentities('VacationMonthlyCalendarDays');
+                            $total .= ' (' . KreaFlowVacationReport::number($employee['weekdays']) . ' ' . $langs->transnoentities('VacationMonthlyWeekdays') . ')';
+                            $content .= '<br><span style="font-size:7pt;color:#555555;">' . self::escape($total) . '</span>';
+                        }
+                        $table .= '<td style="border-bottom:0.3pt solid #dddddd;" width="' . $widths[$index] . '%">' . $content . '</td>';
                     }
                     $table .= '</tr>';
                 }
-                $pdf->writeHTML($table . '</tbody></table>', true, false, true, false);
-                $pdf->Ln(3);
             }
+            $pdf->writeHTML($table . '</tbody></table>', true, false, true, false);
+            $pdf->Ln(3);
         }
+
         $pages = $pdf->getNumPages();
         for ($page = 1; $page <= $pages; $page++) {
             $pdf->setPage($page);
