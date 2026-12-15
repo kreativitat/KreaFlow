@@ -55,10 +55,13 @@
  #id-container, #id-right, #id-right .fiche, div.fiche { margin: 0 !important; padding: 0 !important; width: 100% !important; }
  .kf-vacation-controls, .kf-vacation-jump, .kf-vacation-mobile, .kf-vacation-legend { display: none !important; }
  .kf-vacation-grid { display: table !important; font-size: 7.5pt; }
- .kf-vacation-section { break-before: auto; break-inside: avoid-page; margin: 0 0 5mm; }
+ .kf-vacation-section { break-before: auto; break-inside: auto; margin: 0 0 4mm; }
+ .kf-vacation-grid { break-inside: auto !important; }
+ .kf-vacation-calendar { break-inside: avoid-page !important; }
+ .kf-vacation-report { overflow: visible !important; }
  .kf-vacation-section h2 { margin: 0 0 2mm; font-size: 10pt; break-after: avoid; }
  .kf-vacation-print-company { display: none; }
- .kf-vacation-report table.kf-vacation-grid tr > th, .kf-vacation-report table.kf-vacation-grid tr > td { padding: 3px 2px; }
+ .kf-vacation-report table.kf-vacation-grid tr > th, .kf-vacation-report table.kf-vacation-grid tr > td { padding: 3px 2px !important; font-size: 7.5pt !important; line-height: 1.15 !important; height: auto !important; }
  .kf-vacation-grid thead { display: table-header-group; }
  .kf-vacation-grid tr { break-inside: avoid; }
  .kf-vacation-grid th, .kf-vacation-grid td { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
