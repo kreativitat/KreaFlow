@@ -6,8 +6,7 @@ require_once DOL_DOCUMENT_ROOT . '/includes/tecnickcom/tcpdf/tcpdf.php';
 
 // Exercise the real bundled PDF engine without a database or application session.
 function pdf_getInstance($format) {
-    $GLOBALS['monthly_test_pdf'] = new TCPDF('P', 'mm', $format, true, 'UTF-8', false);
-    return $GLOBALS['monthly_test_pdf'];
+    return new TCPDF('P', 'mm', $format, true, 'UTF-8', false);
 }
 function pdf_getPDFFont($langs) { return 'dejavusans'; }
 function checkMonthlyPdf($ok, $message) { if (!$ok) throw new RuntimeException($message); }
@@ -38,7 +37,8 @@ $report=KreaFlowMonthlyVacationReport::project(2026,$records);
 $report['has_vacation_type']=true;
 $bytes=KreaFlowMonthlyVacationPdf::render($report,'Empresa sintética de demonstração',$langs);
 checkMonthlyPdf(substr($bytes,0,5)==='%PDF-','Real PDF bytes');
-$pages=$GLOBALS['monthly_test_pdf']->getNumPages();
+// TCPDF clears internal page state after Output(); count the generated page dictionaries.
+$pages=preg_match_all('/\/Type\s*\/Page\b/', $bytes);
 checkMonthlyPdf($pages>=3 && $pages<=8,'Multipage tables without spurious footer pages');
 $output=getenv('KREAFLOW_PDF_TEST_OUTPUT');
 if ($output && file_put_contents($output,$bytes)===false) throw new RuntimeException('Unable to save synthetic PDF fixture');
