@@ -39,8 +39,8 @@ class KreaFlowMonthlyVacationPdf
                 $pdf->AddPage('P', 'A4');
             }
             $monthName = $langs->transnoentities('Month' . sprintf('%02d', $month));
-            $pdf->writeHTML('<h2 style="font-size:12pt;">' . self::escape($monthName) . '</h2>', true, false, true, false);
             if (!$employees) {
+            $pdf->writeHTML('<h2 style="font-size:12pt;">' . self::escape($monthName) . '</h2>', true, false, true, false);
                 $pdf->writeHTML('<p style="color:#555555;">' . self::escape($langs->transnoentities('VacationMonthlyEmpty')) . '</p>', true, false, true, false);
                 continue;
             }
@@ -54,7 +54,7 @@ class KreaFlowMonthlyVacationPdf
             }
             $table .= '</tr></thead><tbody>';
             foreach ($employees as $employee) {
-                foreach ($employee['periods'] as $period) {
+                foreach ($employee['periods'] as $periodIndex => $period) {
                     $values = array(
                         $employee['name'],
                         'LV' . (int) $period['id'],
@@ -65,7 +65,13 @@ class KreaFlowMonthlyVacationPdf
                     );
                     $table .= '<tr nobr="true">';
                     foreach ($values as $index => $value) {
-                        $table .= '<td style="border-bottom:0.3pt solid #dddddd;" width="' . $widths[$index] . '%">' . self::escape($value) . '</td>';
+                        $content = self::escape($value);
+                        if ($index === 0 && $periodIndex === 0) {
+                            $total = KreaFlowVacationReport::number($employee['calendar_days']) . ' ' . $langs->transnoentities('VacationMonthlyCalendarDays');
+                            $total .= ' (' . KreaFlowVacationReport::number($employee['weekdays']) . ' ' . $langs->transnoentities('VacationMonthlyWeekdays') . ')';
+                            $content .= '<br><span style="font-size:7pt;color:#555555;">' . self::escape($total) . '</span>';
+                        }
+                        $table .= '<td style="border-bottom:0.3pt solid #dddddd;" width="' . $widths[$index] . '%">' . $content . '</td>';
                     }
                     $table .= '</tr>';
                 }
