@@ -42,6 +42,14 @@ $conf=(object)array('entity'=>7,'dolizsynch'=>(object)array('enabled'=>1));
 $user=(object)array('socid'=>0,'rights'=>(object)array('dolizsynch'=>(object)array('shift'=>(object)array(), 'vacations_monthly'=>(object)array('read'=>1))));
 checkMonthly(KreaFlowMonthlyVacationReport::canRead($conf,$user),'Monthly-only reader allowed');
 checkMonthly(!KreaFlowVacationReport::canRead($conf,$user),'Monthly grant must not grant annual access');
+checkMonthly(!KreaFlowMonthlyVacationReport::canEdit($conf,$user),'Report-only reader has no edit links');
+$user->rights->dolizsynch->shift->write=1;
+checkMonthly(!KreaFlowMonthlyVacationReport::canEdit($conf,$user),'General shift editing alone must not expose report editing');
+$user->rights->dolizsynch->vacations_monthly->write=1;
+checkMonthly(KreaFlowMonthlyVacationReport::canEdit($conf,$user),'Explicit vacation editors have native edit links');
+$user->rights->dolizsynch->shift->write=0;
+checkMonthly(!KreaFlowMonthlyVacationReport::canEdit($conf,$user),'Native write permission still required');
+$user->rights->dolizsynch->vacations_monthly->write=0;
 $user->socid=8; checkMonthly(!KreaFlowMonthlyVacationReport::canRead($conf,$user),'External denied');
 $user->socid=0; $conf->dolizsynch->enabled=0; checkMonthly(!KreaFlowMonthlyVacationReport::canRead($conf,$user),'Disabled provider denied');
 $conf->dolizsynch->enabled=1; $user->rights->dolizsynch->vacations_monthly->read=0;
@@ -73,4 +81,19 @@ foreach(array_slice($db->queries,1) as $sql) {
 }
 checkMonthly(strpos($db->queries[0],'active = 1 AND entity IN (0, 7)')!==false,'Match annual type activation and ownership');
 checkMonthly(in_array(2025,$r['years']) && in_array(2027,$r['years']),'Source years retained');
+if (!function_exists('dol_escape_htmltag')) { function dol_escape_htmltag($value) { return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8'); } }
+if (!function_exists('dol_buildpath')) { function dol_buildpath($path,$mode=0) { return '/custom'.$path; } }
+class MonthlyTemplateLang { public function trans($key,...$args) { return $key; } }
+function renderMonthlyFixture($report,$conf,$user) {
+    $selectedYear=2026; $pageTitle='Synthetic report'; $langs=new MonthlyTemplateLang(); $mysoc=(object)array('name'=>'Synthetic company');
+    ob_start(); require __DIR__.'/../tpl/vacation_monthly.tpl.php'; return ob_get_clean();
+}
+$user->rights->dolizsynch->shift->write=1;
+$user->rights->dolizsynch->vacations_monthly->write=0;
+$html=renderMonthlyFixture($r,$conf,$user);
+checkMonthly(strpos($html,'/leaves/card.php')===false,'Read-only report must not expose native holiday editor links, even with general shift write');
+checkMonthly(strpos($html,'LV11')!==false,'Read-only report retains source reference');
+$user->rights->dolizsynch->vacations_monthly->write=1;
+$html=renderMonthlyFixture($r,$conf,$user);
+checkMonthly(strpos($html,'&amp;action=edit')!==false,'Permitted editor receives native editing link');
 print "Monthly vacation regression checks passed\n";

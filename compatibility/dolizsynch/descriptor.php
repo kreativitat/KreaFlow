@@ -499,6 +499,12 @@ class modDoliZSynch extends DolibarrModules
 		$this->rights[$r][5] = 'read';
 		$r++;
 
+		$this->rights[$r][0] = 1565581516;
+		$this->rights[$r][1] = 'Edit vacations from monthly report';
+		$this->rights[$r][4] = 'vacations_monthly';
+		$this->rights[$r][5] = 'write';
+		$r++;
+
 		$this->menu = array();
 		$r = 0;
 		// Add here entries to declare new menus

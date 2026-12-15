@@ -49,7 +49,13 @@
                 <tbody>
                 <?php foreach ($employee['periods'] as $period): ?>
                     <tr class="oddeven">
-                        <td data-label="<?php echo dol_escape_htmltag($langs->trans('Ref')); ?>"><a href="<?php echo dol_buildpath('/kreaflow/leaves/card.php', 1) . '?id=' . (int) $period['id']; ?>">LV<?php echo (int) $period['id']; ?></a></td>
+                        <td data-label="<?php echo dol_escape_htmltag($langs->trans('Ref')); ?>">
+                        <?php if (KreaFlowMonthlyVacationReport::canEdit($conf, $user)): ?>
+                            <a href="<?php echo dol_buildpath('/kreaflow/leaves/card.php', 1) . '?id=' . (int) $period['id'] . '&amp;action=edit'; ?>">LV<?php echo (int) $period['id']; ?> · <?php echo dol_escape_htmltag($langs->trans('Modify')); ?></a>
+                        <?php else: ?>
+                            LV<?php echo (int) $period['id']; ?>
+                        <?php endif; ?>
+                        </td>
                         <td data-label="<?php echo dol_escape_htmltag($langs->trans('DateStart')); ?>"><?php echo (new DateTimeImmutable($period['start']))->format('d/m/Y'); ?></td>
                         <td data-label="<?php echo dol_escape_htmltag($langs->trans('EndDate')); ?>"><?php echo (new DateTimeImmutable($period['end']))->format('d/m/Y'); ?></td>
                         <td data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyWeekdays')); ?>"><?php echo KreaFlowVacationReport::number($period['weekdays']); ?></td>

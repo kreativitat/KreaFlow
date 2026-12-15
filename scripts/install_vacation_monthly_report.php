@@ -4,7 +4,7 @@
  */
 // Metadata-only upgrade. Dry run by default; never reactivate the module.
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
-$options = getopt('', array('apply', 'user-id:', 'groups:', 'backup-dir:'));
+$options = getopt('', array('apply', 'user-id:', 'groups:', 'edit-groups:', 'backup-dir:'));
 define('NOLOGIN', 1);
 define('NOREQUIREMENU', 1);
 define('NOREQUIREHTML', 1);
@@ -36,6 +36,10 @@ try {
         throw new RuntimeException('Explicit comma-separated authorized --groups IDs are required');
     }
     $groupIds = array_values(array_unique(array_map('intval', explode(',', $rawGroups))));
+    $rawEditGroups = $options['edit-groups'] ?? '';
+    if ($rawEditGroups!=='' && !preg_match('/^[1-9][0-9]*(,[1-9][0-9]*)*$/D', $rawEditGroups)) { throw new RuntimeException('Invalid --edit-groups IDs'); }
+    $editGroupIds = $rawEditGroups==='' ? array() : array_values(array_unique(array_map('intval',explode(',',$rawEditGroups))));
+    if (array_diff($editGroupIds,$groupIds)) { throw new RuntimeException('Edit groups must also be authorized report groups'); }
     $groups = monthlyInstallRows($db, 'SELECT rowid, nom, entity FROM ' . MAIN_DB_PREFIX . 'usergroup WHERE rowid IN (' . implode(',', $groupIds) . ') ORDER BY rowid');
     if (count($groups) !== count($groupIds)) { throw new RuntimeException('An authorized group does not exist'); }
     $entities = monthlyInstallRows($db, 'SELECT DISTINCT c.entity FROM ' . MAIN_DB_PREFIX . 'const c'
@@ -44,14 +48,16 @@ try {
     if (!$entities) { throw new RuntimeException('No active synchronization companies'); }
     $enabledEntities = array_fill_keys(array_map('intval', array_column($entities, 'entity')), true);
     $rightId = 1565581415;
+    $writeRightId = 1565581516;
+    $rightDefinitions = array($rightId=>'read', $writeRightId=>'write');
     $permission = '($user->rights->dolizsynch->shift->schedule_vacations_view || $user->rights->dolizsynch->vacations_monthly->read)';
     $before = array(
-        'rights' => monthlyInstallRows($db, 'SELECT * FROM ' . MAIN_DB_PREFIX . 'rights_def WHERE id=' . $rightId),
-        'grants' => monthlyInstallRows($db, 'SELECT * FROM ' . MAIN_DB_PREFIX . 'usergroup_rights WHERE fk_id=' . $rightId),
+        'rights' => monthlyInstallRows($db, 'SELECT * FROM ' . MAIN_DB_PREFIX . 'rights_def WHERE id IN (' . $rightId . ',' . $writeRightId . ')'),
+        'grants' => monthlyInstallRows($db, 'SELECT * FROM ' . MAIN_DB_PREFIX . 'usergroup_rights WHERE fk_id IN (' . $rightId . ',' . $writeRightId . ')'),
         'menus' => monthlyInstallRows($db, 'SELECT * FROM ' . MAIN_DB_PREFIX . "menu WHERE leftmenu IN ('degema_leaves','hrm_leaves','degema_schedule_vacations','hrm_schedule_vacations','degema_vacations_monthly','hrm_vacations_monthly') ORDER BY rowid"),
     );
     foreach ($before['rights'] as $right) {
-        if ($right['module'] !== 'dolizsynch' || $right['perms'] !== 'vacations_monthly' || $right['subperms'] !== 'read') {
+        if ($right['module'] !== 'dolizsynch' || $right['perms'] !== 'vacations_monthly' || $right['subperms'] !== ($rightDefinitions[(int)$right['id']] ?? '')) {
             throw new RuntimeException('Permission ID already has another meaning');
         }
     }
@@ -60,7 +66,7 @@ try {
         if (in_array($menu['leftmenu'] ?? '', array('degema_vacations_monthly','hrm_vacations_monthly'), true)) { $templates[$menu['mainmenu']]=$menu; }
     }
     if (count($templates)!==2) { throw new RuntimeException('Monthly menu definitions missing'); }
-    $changes = array('rights'=>0, 'grants'=>0, 'menus'=>0, 'parents'=>0);
+    $changes = array('rights'=>0, 'grants'=>0, 'menus'=>0, 'parents'=>0, 'edit_grants'=>0);
     $apply = isset($options['apply']);
     if ($apply) {
         if (empty($options['backup-dir'])) { throw new RuntimeException('An explicit private --backup-dir is required'); }
@@ -79,18 +85,24 @@ try {
     }
     foreach ($entities as $scope) {
         $entity = (int) $scope['entity'];
-        $existing = monthlyInstallRows($db, 'SELECT id FROM ' . MAIN_DB_PREFIX . 'rights_def WHERE id=' . $rightId . ' AND entity=' . $entity);
-        if (!$existing) {
+        foreach ($rightDefinitions as $definitionId=>$subpermission) {
+            $existing = monthlyInstallRows($db, 'SELECT id FROM ' . MAIN_DB_PREFIX . 'rights_def WHERE id=' . $definitionId . ' AND entity=' . $entity);
+            if ($existing) { continue; }
             $changes['rights']++;
+            $label = $subpermission==='read' ? 'View monthly vacations' : 'Edit vacations from monthly report';
             if ($apply && !$db->query('INSERT INTO ' . MAIN_DB_PREFIX . 'rights_def (id,entity,libelle,module,perms,subperms,bydefault) VALUES ('
-                . $rightId . ',' . $entity . ", 'View monthly vacations', 'dolizsynch', 'vacations_monthly', 'read', 0)")) {
-                throw new RuntimeException('Unable to register report-only permission');
+                . $definitionId . ',' . $entity . ", '" . $db->escape($label) . "', 'dolizsynch', 'vacations_monthly', '" . $db->escape($subpermission) . "', 0)")) {
+                throw new RuntimeException('Unable to register monthly report permission');
             }
         }
         foreach ($groups as $group) {
             if ((int) $group['entity']!==0 && (int) $group['entity']!==$entity) { continue; }
+            if (in_array((int)$group['rowid'],$editGroupIds,true)) {
+                $native = monthlyInstallRows($db,'SELECT fk_id FROM ' . MAIN_DB_PREFIX . 'usergroup_rights WHERE fk_id IN (156558304,156558405) AND entity=' . $entity . ' AND fk_usergroup=' . (int)$group['rowid']);
+                if (count($native)!==2) { throw new RuntimeException('Report editor must already have native shift read/write permissions'); }
+            }
             $grants = monthlyInstallRows($db, 'SELECT rowid FROM ' . MAIN_DB_PREFIX . 'usergroup_rights WHERE fk_id=' . $rightId . ' AND entity=' . $entity . ' AND fk_usergroup=' . (int) $group['rowid']);
-            if ($grants) { continue; }
+            if (!$grants) {
             $changes['grants']++;
             if ($apply) {
                 $nativeGroup = new UserGroup($db);
@@ -102,6 +114,20 @@ try {
                 } finally { $conf->entity = $originalEntity; }
                 $verified = monthlyInstallRows($db, 'SELECT rowid FROM ' . MAIN_DB_PREFIX . 'usergroup_rights WHERE fk_id=' . $rightId . ' AND entity=' . $entity . ' AND fk_usergroup=' . (int) $group['rowid']);
                 if (count($verified)!==1) { throw new RuntimeException('Group grant readback failed'); }
+            }
+            }
+            if (!in_array((int)$group['rowid'],$editGroupIds,true)) { continue; }
+            $editGrants = monthlyInstallRows($db,'SELECT rowid FROM ' . MAIN_DB_PREFIX . 'usergroup_rights WHERE fk_id=' . $writeRightId . ' AND entity=' . $entity . ' AND fk_usergroup=' . (int)$group['rowid']);
+            if ($editGrants) { continue; }
+            $changes['edit_grants']++;
+            if ($apply) {
+                $nativeGroup = new UserGroup($db);
+                if ($nativeGroup->fetch((int)$group['rowid'])<=0) { throw new RuntimeException('Authorized report editor disappeared'); }
+                $originalEntity=$conf->entity;
+                try { $conf->entity=$entity; if ($nativeGroup->addrights($writeRightId,'','',$entity)<=0) { throw new RuntimeException('Report editor grant failed'); } }
+                finally { $conf->entity=$originalEntity; }
+                $verified = monthlyInstallRows($db,'SELECT fk_id FROM ' . MAIN_DB_PREFIX . 'usergroup_rights WHERE fk_id IN (' . $rightId . ',' . $writeRightId . ') AND entity=' . $entity . ' AND fk_usergroup=' . (int)$group['rowid']);
+                if (count($verified)!==2) { throw new RuntimeException('Report editor grant readback failed'); }
             }
         }
     }

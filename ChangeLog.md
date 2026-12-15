@@ -6,7 +6,7 @@
 - Show the resolved Dolibarr user ID and full account name on cancelled invoice details instead of the source employee ID. Source evidence remains stored; unknown and ambiguous mappings never substitute a source ID.
 
 ### Added
-- Add a read-only vacation period report grouped by month and employee, with clipped periods, monthly totals, printing and a separate report-only permission.
+- Add a vacation period report grouped by month and employee, with clipped periods, monthly totals, printing, report-only access and native holiday-editing links for explicitly permitted editors.
 - Show ZSBMS cancellation attribution and reason in native customer invoice details only for cancelled invoices, preserving the existing details layout.
 - Preserve source ZSBMS cancellation employee IDs and reasons during header/detail synchronization, with company-scoped account resolution, an idempotent nullable-column upgrade and bounded metadata-only backfill. Missing or null fields retain prior evidence; shared accounts do not identify a physical person.
 

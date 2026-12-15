@@ -15,6 +15,14 @@ class KreaFlowMonthlyVacationReport
                 || !empty($user->rights->dolizsynch->vacations_monthly->read));
     }
 
+    /** @return bool Whether native vacation editing links may be offered in this report. */
+    public static function canEdit($conf, $user)
+    {
+        return self::canRead($conf, $user)
+            && !empty($user->rights->dolizsynch->shift->write)
+            && !empty($user->rights->dolizsynch->vacations_monthly->write);
+    }
+
     /** @return array<object> Query errors must not appear as an empty report. */
     private static function rows($db, $sql)
     {
