@@ -34,7 +34,7 @@ class KreaFlowMonthlyVacationPdf
             foreach ($employees as $employee) {
                 $pdf->SetFont('', 'B', 9);
                 $nameHeight = $pdf->getStringHeight($nameWidth, $employee['name']);
-                $rowHeight = max($rowHeight, $nameHeight + 2);
+                $rowHeight = max($rowHeight, $nameHeight + 2 * $pdf->getHTMLUnitToUnits('4px') + .2);
             }
         }
         $pdf->SetFont('', '', 9);
