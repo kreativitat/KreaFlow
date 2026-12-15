@@ -28,13 +28,13 @@ class KreaFlowMonthlyVacationPdf
         $pdf->SetFont(pdf_getPDFFont($langs), '', 9);
         $title = self::escape($langs->transnoentities('VacationMonthlyTitle', (int) $report['year']));
         // Reserve the tallest employee name for every period, including continuation rows.
-        $rowHeight = 12;
+        $rowHeight = 9;
         $nameWidth = ($pdf->getPageWidth() - 20) * .32 - 4;
         foreach ($report['months'] as $employees) {
             foreach ($employees as $employee) {
                 $pdf->SetFont('', 'B', 9);
                 $nameHeight = $pdf->getStringHeight($nameWidth, $employee['name']);
-                $rowHeight = max($rowHeight, $nameHeight + 4);
+                $rowHeight = max($rowHeight, $nameHeight + 2);
             }
         }
         $pdf->SetFont('', '', 9);
