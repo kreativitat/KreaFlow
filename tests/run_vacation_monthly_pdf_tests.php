@@ -39,7 +39,7 @@ $bytes=KreaFlowMonthlyVacationPdf::render($report,'Empresa sintética de demonst
 checkMonthlyPdf(substr($bytes,0,5)==='%PDF-','Real PDF bytes');
 // TCPDF clears internal page state after Output(); count the generated page dictionaries.
 $pages=preg_match_all('/\/Type\s*\/Page\b/', $bytes);
-checkMonthlyPdf($pages===9,'Nine list pages with repeated long names and no spurious footer pages');
+checkMonthlyPdf($pages===4,'Four grouped list pages with all periods and no spurious footer pages');
 $output=getenv('KREAFLOW_PDF_TEST_OUTPUT');
 if ($output && file_put_contents($output,$bytes)===false) throw new RuntimeException('Unable to save synthetic PDF fixture');
 $empty=KreaFlowMonthlyVacationReport::project(2026,array()); $empty['has_vacation_type']=true;
