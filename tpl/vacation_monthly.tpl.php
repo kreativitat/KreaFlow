@@ -47,7 +47,7 @@
                     </td>
                     <td data-label="<?php echo dol_escape_htmltag($langs->trans('Ref')); ?>">
                     <?php if (KreaFlowMonthlyVacationReport::canEdit($conf, $user)): ?>
-                        <a href="<?php echo dol_buildpath('/kreaflow/leaves/card.php', 1) . '?id=' . (int) $period['id'] . '&amp;action=edit'; ?>">LV<?php echo (int) $period['id']; ?> · <?php echo dol_escape_htmltag($langs->trans('Modify')); ?></a>
+                        <a href="<?php echo dol_buildpath('/kreaflow/leaves/card.php', 1) . '?id=' . (int) $period['id'] . '&amp;action=edit'; ?>">LV<?php echo (int) $period['id']; ?></a>
                     <?php else: ?>
                         LV<?php echo (int) $period['id']; ?>
                     <?php endif; ?>

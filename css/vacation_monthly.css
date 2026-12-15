@@ -21,9 +21,9 @@
 .kf-vacation-monthly table.kf-vacation-monthly-table { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .kf-vacation-monthly table.kf-vacation-monthly-table thead th { padding: 12px; font-size: 12px; font-weight: 500; color: #56636b; border-bottom: 1px solid #d5dcdf; background: #f3f5f6; }
 .kf-vacation-monthly table.kf-vacation-monthly-table thead th:first-child { width: 36%; }
-.kf-vacation-monthly table.kf-vacation-monthly-table thead th:nth-child(2) { width: 12%; }
-.kf-vacation-monthly table.kf-vacation-monthly-table thead th:nth-child(3), .kf-vacation-monthly table.kf-vacation-monthly-table thead th:nth-child(4) { width: 15%; }
-.kf-vacation-monthly table.kf-vacation-monthly-table thead th:nth-child(5), .kf-vacation-monthly table.kf-vacation-monthly-table thead th:nth-child(6) { width: 11%; text-align: right; }
+.kf-vacation-monthly table.kf-vacation-monthly-table thead th:nth-child(2) { width: 8%; }
+.kf-vacation-monthly table.kf-vacation-monthly-table thead th:nth-child(3), .kf-vacation-monthly table.kf-vacation-monthly-table thead th:nth-child(4) { width: 18%; }
+.kf-vacation-monthly table.kf-vacation-monthly-table thead th:nth-child(5), .kf-vacation-monthly table.kf-vacation-monthly-table thead th:nth-child(6) { width: 10%; text-align: right; }
 .kf-vacation-monthly table.kf-vacation-monthly-table .kf-vacation-monthly-month th { padding: 16px 12px 12px; font-size: 16px; font-weight: 700; color: #263d36; background: #edf2ef; border-top: 16px solid #fff; border-bottom: 1px solid #d9e3dd; }
 .kf-vacation-monthly table.kf-vacation-monthly-table .kf-vacation-monthly-period td { padding: 11px 12px; line-height: 1.45; border-bottom: 1px solid #edf0f1; background: #fff; font-variant-numeric: tabular-nums; }
 .kf-vacation-monthly table.kf-vacation-monthly-table .kf-vacation-monthly-period:hover td { background: #f7f9f8; }
