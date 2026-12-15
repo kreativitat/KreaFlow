@@ -93,6 +93,7 @@ $user->rights->dolizsynch->vacations_monthly->write=0;
 $html=renderMonthlyFixture($r,$conf,$user);
 checkMonthly(strpos($html,'/leaves/card.php')===false,'Read-only report must not expose native holiday editor links, even with general shift write');
 checkMonthly(strpos($html,'LV11')!==false,'Read-only report retains source reference');
+checkMonthly(strpos($html,'zsvacations_monthly_print.php?year=2026')!==false,'Read-only readers have selected-year PDF export');
 $user->rights->dolizsynch->vacations_monthly->write=1;
 $html=renderMonthlyFixture($r,$conf,$user);
 checkMonthly(strpos($html,'&amp;action=edit')!==false,'Permitted editor receives native editing link');

@@ -19,6 +19,7 @@
 - Add a company-scoped vacation calendar with monthly employee/day grids, annual quota summary, mobile calendar cards, landscape printing and Excel export from the custom leave ledger.
 
 ### Fixed
+- Generate a dedicated monthly vacation PDF from the same authorized report data instead of printing the browser interface.
 - Default missing inter-entity package counts to one package, retaining recorded counts, invalid-value checks and exact BOM stock valuation. Record defaults without inventing source property movements.
 - Require exact source store/type/series/number/date and complete invoice lines before import; classify HTTP 401 as authentication failure and refuse generic invoice creation for unavailable source evidence.
 - Retry invoice save/update failures through both entity/store-scoped queues, honoring the existing retry cap and preserving native error details.

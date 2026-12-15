@@ -1,0 +1,50 @@
+<?php
+/* Copyright (C) 2026 Kreativität Works <mail@kreativitat.com> */
+define('DOL_DOCUMENT_ROOT', getenv('DOLIBARR_TEST_ROOT') ?: dirname(__DIR__, 3));
+require_once __DIR__ . '/../class/KreaFlowMonthlyVacationPdf.class.php';
+require_once DOL_DOCUMENT_ROOT . '/includes/tecnickcom/tcpdf/tcpdf.php';
+
+// Exercise the real bundled PDF engine without a database or application session.
+function pdf_getInstance($format) {
+    $GLOBALS['monthly_test_pdf'] = new TCPDF('P', 'mm', $format, true, 'UTF-8', false);
+    return $GLOBALS['monthly_test_pdf'];
+}
+function pdf_getPDFFont($langs) { return 'dejavusans'; }
+function checkMonthlyPdf($ok, $message) { if (!$ok) throw new RuntimeException($message); }
+class MonthlyPdfFixtureLang {
+    public $values = array('Ref'=>'Ref.', 'DateStart'=>'Data de início', 'EndDate'=>'Data final', 'Page'=>'Página');
+    public function __construct() {
+        foreach (file(__DIR__.'/../langs/pt_PT/vacation_monthly.lang', FILE_IGNORE_NEW_LINES) as $line) {
+            if (strpos($line, '=')!==false) { list($key,$value)=explode('=',$line,2); $this->values[$key]=$value; }
+        }
+        foreach (array('Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro') as $index=>$name) {
+            $this->values['Month'.sprintf('%02d',$index+1)]=$name;
+        }
+    }
+    public function transnoentities($key,...$args) {
+        $text=$this->values[$key]??$key;
+        return $args ? vsprintf($text,$args) : $text;
+    }
+}
+$langs=new MonthlyPdfFixtureLang();
+$records=array();
+for ($i=1;$i<=42;$i++) {
+    $records[]=(object)array('rowid'=>1000+$i,'fk_user'=>77,'firstname'=>'João António da Conceição - funcionário de demonstração com um nome bastante comprido para validar a quebra de linha',
+        'lastname'=>'Álvares e Sá','ref_employee'=>'T77','date_start'=>'2026-01-30 03:00:00','date_end'=>'2026-02-03 03:00:00','halfday'=>0,'minutes_total'=>0,'day_change_hour'=>3);
+}
+$records[]=(object)array('rowid'=>2001,'fk_user'=>78,'firstname'=>'Maria <b>nome literal</b>','lastname'=>'Teste & Companhia','ref_employee'=>'T78',
+    'date_start'=>'2026-06-29 03:00:00','date_end'=>'2026-06-30 03:00:00','halfday'=>1,'minutes_total'=>0,'day_change_hour'=>3);
+$report=KreaFlowMonthlyVacationReport::project(2026,$records);
+$report['has_vacation_type']=true;
+$bytes=KreaFlowMonthlyVacationPdf::render($report,'Empresa sintética de demonstração',$langs);
+checkMonthlyPdf(substr($bytes,0,5)==='%PDF-','Real PDF bytes');
+$pages=$GLOBALS['monthly_test_pdf']->getNumPages();
+checkMonthlyPdf($pages>=3 && $pages<=8,'Multipage tables without spurious footer pages');
+$output=getenv('KREAFLOW_PDF_TEST_OUTPUT');
+if ($output && file_put_contents($output,$bytes)===false) throw new RuntimeException('Unable to save synthetic PDF fixture');
+$empty=KreaFlowMonthlyVacationReport::project(2026,array()); $empty['has_vacation_type']=true;
+checkMonthlyPdf(substr(KreaFlowMonthlyVacationPdf::render($empty,'Empresa sintética',$langs),0,5)==='%PDF-','Empty months export successfully');
+$template=file_get_contents(__DIR__.'/../tpl/vacation_monthly.tpl.php');
+checkMonthlyPdf(strpos($template,'zsvacations_monthly_print.php')!==false,'Print action targets dedicated export');
+checkMonthlyPdf(strpos(file_get_contents(__DIR__.'/../scripts/vacation_monthly.js'),'window.print')===false,'Do not print browser interface');
+print 'Monthly vacation PDF checks passed; fixture pages='.$pages.PHP_EOL;
