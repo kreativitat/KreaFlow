@@ -20,7 +20,7 @@ class KreaFlowMonthlyVacationReport
     {
         return self::canRead($conf, $user)
             && !empty($user->rights->dolizsynch->shift->write)
-            && !empty($user->rights->dolizsynch->shift->schedule_vacations_edit);
+            && !empty($user->rights->dolizsynch->vacations_monthly->write);
     }
 
     /** @return array<object> Query errors must not appear as an empty report. */

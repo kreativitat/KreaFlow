@@ -45,11 +45,11 @@ checkMonthly(!KreaFlowVacationReport::canRead($conf,$user),'Monthly grant must n
 checkMonthly(!KreaFlowMonthlyVacationReport::canEdit($conf,$user),'Report-only reader has no edit links');
 $user->rights->dolizsynch->shift->write=1;
 checkMonthly(!KreaFlowMonthlyVacationReport::canEdit($conf,$user),'General shift editing alone must not expose report editing');
-$user->rights->dolizsynch->shift->schedule_vacations_edit=1;
+$user->rights->dolizsynch->vacations_monthly->write=1;
 checkMonthly(KreaFlowMonthlyVacationReport::canEdit($conf,$user),'Explicit vacation editors have native edit links');
 $user->rights->dolizsynch->shift->write=0;
 checkMonthly(!KreaFlowMonthlyVacationReport::canEdit($conf,$user),'Native write permission still required');
-$user->rights->dolizsynch->shift->schedule_vacations_edit=0;
+$user->rights->dolizsynch->vacations_monthly->write=0;
 $user->socid=8; checkMonthly(!KreaFlowMonthlyVacationReport::canRead($conf,$user),'External denied');
 $user->socid=0; $conf->dolizsynch->enabled=0; checkMonthly(!KreaFlowMonthlyVacationReport::canRead($conf,$user),'Disabled provider denied');
 $conf->dolizsynch->enabled=1; $user->rights->dolizsynch->vacations_monthly->read=0;
@@ -89,11 +89,11 @@ function renderMonthlyFixture($report,$conf,$user) {
     ob_start(); require __DIR__.'/../tpl/vacation_monthly.tpl.php'; return ob_get_clean();
 }
 $user->rights->dolizsynch->shift->write=1;
-$user->rights->dolizsynch->shift->schedule_vacations_edit=0;
+$user->rights->dolizsynch->vacations_monthly->write=0;
 $html=renderMonthlyFixture($r,$conf,$user);
 checkMonthly(strpos($html,'/leaves/card.php')===false,'Read-only report must not expose native holiday editor links, even with general shift write');
 checkMonthly(strpos($html,'LV11')!==false,'Read-only report retains source reference');
-$user->rights->dolizsynch->shift->schedule_vacations_edit=1;
+$user->rights->dolizsynch->vacations_monthly->write=1;
 $html=renderMonthlyFixture($r,$conf,$user);
 checkMonthly(strpos($html,'&amp;action=edit')!==false,'Permitted editor receives native editing link');
 print "Monthly vacation regression checks passed\n";
