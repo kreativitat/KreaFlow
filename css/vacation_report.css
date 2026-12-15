@@ -71,3 +71,13 @@
 
 /* Use the native white page canvas only on this report. */
 body.kf-native:has(.kf-vacation-report) { --kf-background: #fff; }
+
+/* Separate borders preserve the native rounded frame without clipped corners. */
+@media screen {
+ .kf-vacation-report table.kf-vacation-grid { border-collapse: separate; border-spacing: 0; border: 1px solid #dce2e6; border-radius: 8px; overflow: hidden; }
+ .kf-vacation-report table.kf-vacation-grid thead tr:first-child > :first-child { border-top-left-radius: 7px; }
+ .kf-vacation-report table.kf-vacation-grid thead tr:first-child > :last-child { border-top-right-radius: 7px; }
+ .kf-vacation-report table.kf-vacation-grid tbody tr:last-child > * { border-bottom: 0; }
+ .kf-vacation-report table.kf-vacation-grid tbody tr:last-child > :first-child { border-bottom-left-radius: 7px; }
+ .kf-vacation-report table.kf-vacation-grid tbody tr:last-child > :last-child { border-bottom-right-radius: 7px; }
+}
