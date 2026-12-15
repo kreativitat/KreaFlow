@@ -61,7 +61,7 @@ foreach ($months as $month => $label) print '<option value="' . $month . '"' . (
 print '</select> <button class="button" type="submit">' . $langs->trans('Refresh') . '</button></form>';
 print '<div class="kf-vacation-actions">';
 if ($report) {
-	print dolGetButtonAction($langs->trans('VacationMapExcel'), '', 'default', '?year=' . $selectedYear . '&month=' . $selectedMonth . '&export=xlsx', 'vacation-report-excel', 1);
+	print '<form method="get"><input type="hidden" name="year" value="' . $selectedYear . '"><input type="hidden" name="month" value="' . $selectedMonth . '"><input type="hidden" name="export" value="xlsx"><button class="button" type="submit" id="vacation-report-excel">' . $langs->trans('VacationMapExcel') . '</button></form>';
 	print '<button type="button" class="button" id="vacation-report-print">' . $langs->trans('Print') . ' / PDF</button>';
 }
 print '</div></div>';

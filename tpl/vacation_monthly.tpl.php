@@ -16,11 +16,12 @@
                 </select>
                 <button class="button" type="submit"><?php echo $langs->trans('Refresh'); ?></button>
             </form>
-            <?php if ($report):
-                $printLabel = $langs->trans('Print') . ' / PDF';
-                echo dolGetButtonAction($printLabel, '', 'default', dol_buildpath('/kreaflow/leaves/zsvacations_monthly_print.php', 1) . '?year=' . (int) $selectedYear,
-                    'vacations-monthly-print', 1, array('attr' => array('classOverride' => 'button', 'target' => '_blank', 'rel' => 'noopener noreferrer')));
-            endif; ?>
+            <?php if ($report): ?>
+            <form method="get" action="<?php echo dol_buildpath('/kreaflow/leaves/zsvacations_monthly_print.php', 1); ?>" target="_blank" rel="noopener noreferrer">
+                <input type="hidden" name="year" value="<?php echo (int) $selectedYear; ?>">
+                <button class="button" type="submit" id="vacations-monthly-print"><?php echo $langs->trans('Print'); ?> / PDF</button>
+            </form>
+            <?php endif; ?>
         </div>
     </div>
     <p class="opacitymedium kf-vacation-monthly-company"><?php echo dol_escape_htmltag($mysoc->name); ?></p>
