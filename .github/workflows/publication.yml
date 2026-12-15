@@ -63,6 +63,7 @@ jobs:
           php tests/run_public_configuration_tests.php
           php tests/run_vacation_report_tests.php
           php tests/run_vacation_monthly_tests.php
+          KREAFLOW_PDF_TEST_OUTPUT=/tmp/monthly-vacation-fixture.pdf php tests/run_vacation_monthly_pdf_tests.php
           php tests/run_forecast_calculation_tests.php
           php tests/run_kitchen_tests.php
           php test/invoice_precision_test.php
@@ -71,6 +72,12 @@ jobs:
           php test/cancellation_metadata_test.php
           php test/cancellation_view_test.php
           php test/cancellation_maintenance_test.php
+      - name: Retain synthetic print layout for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: monthly-vacation-print-fixture
+          path: /tmp/monthly-vacation-fixture.pdf
+          retention-days: 7
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest

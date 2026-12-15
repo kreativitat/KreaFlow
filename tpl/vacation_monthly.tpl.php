@@ -19,7 +19,7 @@
             <?php if (!empty($user->rights->dolizsynch->shift->schedule_vacations_view)): ?>
             <a class="butAction" href="<?php echo dol_buildpath('/kreaflow/leaves/zsvacations.php', 1) . '?year=' . $selectedYear; ?>"><?php echo dol_escape_htmltag($langs->trans('VacationMonthlyAnnual')); ?></a>
             <?php endif; ?>
-            <?php if ($report): ?><button type="button" class="button" id="vacations-monthly-print"><?php echo $langs->trans('Print'); ?> / PDF</button><?php endif; ?>
+            <?php if ($report): ?><a class="butAction" id="vacations-monthly-print" target="_blank" rel="noopener noreferrer" href="<?php echo dol_buildpath('/kreaflow/leaves/zsvacations_monthly_print.php', 1) . '?year=' . (int) $selectedYear; ?>"><?php echo $langs->trans('Print'); ?> / PDF</a><?php endif; ?>
         </div>
     </div>
     <p class="opacitymedium"><?php echo dol_escape_htmltag($mysoc->name); ?></p>
