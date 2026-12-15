@@ -40,6 +40,9 @@
     .kf-vacation-monthly table.kf-vacation-monthly-table .kf-vacation-monthly-month th { padding: 13px 10px; border-top-width: 12px; }
     .kf-vacation-monthly-period { margin: 0 10px; width: auto !important; }
     .kf-vacation-monthly-controls form { gap: 8px; }
+    .kf-vacation-monthly-period td:nth-child(2) { grid-column: 1 / -1; }
+    .kf-vacation-monthly-period td:nth-child(2)::before { display: inline !important; margin-right: 6px; }
+
 
     .kf-vacation-monthly-controls { width: 100%; }
     .kf-vacation-monthly select, .kf-vacation-monthly button { font-size: 16px; max-width: 100%; }
