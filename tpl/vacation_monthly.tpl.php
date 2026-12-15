@@ -39,11 +39,13 @@
             <tr class="kf-vacation-monthly-month"><th scope="colgroup" colspan="6"><?php echo dol_escape_htmltag($langs->trans('Month' . sprintf('%02d', $month))); ?></th></tr>
             <?php if (!$employees): ?><tr class="kf-vacation-monthly-empty"><td colspan="6" class="opacitymedium"><?php echo dol_escape_htmltag($langs->trans('VacationMonthlyEmpty')); ?></td></tr><?php endif; ?>
             <?php foreach ($employees as $employee): ?>
-                <?php foreach ($employee['periods'] as $period): ?>
-                <tr class="oddeven kf-vacation-monthly-period">
+                <?php foreach ($employee['periods'] as $periodIndex => $period): ?>
+                <tr class="oddeven kf-vacation-monthly-period<?php echo $periodIndex > 0 ? ' kf-vacation-monthly-continuation' : ''; ?>">
                     <td class="kf-vacation-monthly-name" data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyEmployee')); ?>">
+                        <?php if ($periodIndex === 0): ?>
                         <a href="<?php echo dol_buildpath('/user/card.php', 1) . '?id=' . (int) $employee['id']; ?>"><?php echo dol_escape_htmltag($employee['name']); ?></a>
                         <small class="kf-vacation-monthly-total"><?php echo KreaFlowVacationReport::number($employee['calendar_days']) . ' ' . dol_escape_htmltag($langs->trans('VacationMonthlyCalendarDays')); ?> (<?php echo KreaFlowVacationReport::number($employee['weekdays']) . ' ' . dol_escape_htmltag($langs->trans('VacationMonthlyWeekdays')); ?>)</small>
+                        <?php endif; ?>
                     </td>
                     <td data-label="<?php echo dol_escape_htmltag($langs->trans('Ref')); ?>">
                     <?php if (KreaFlowMonthlyVacationReport::canEdit($conf, $user)): ?>

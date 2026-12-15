@@ -53,6 +53,7 @@
     .kf-vacation-monthly-table td { display: block; min-width: 0; padding: 3px 0; border: 0; }
     .kf-vacation-monthly-period td:not(.kf-vacation-monthly-name)::before { content: attr(data-label); display: block; font-size: 12px; opacity: .75; margin-bottom: 2px; }
     .kf-vacation-monthly-name { grid-column: 1 / -1; }
+    .kf-vacation-monthly-continuation .kf-vacation-monthly-name { display: none; }
     .kf-vacation-monthly-month, .kf-vacation-monthly-empty { display: block; }
     .kf-vacation-monthly-month th { display: block; width: 100%; padding: 22px 0 8px; }
     .kf-vacation-monthly-empty td { padding: 10px 0; }

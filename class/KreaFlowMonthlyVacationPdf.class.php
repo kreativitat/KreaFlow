@@ -56,7 +56,7 @@ class KreaFlowMonthlyVacationPdf
             foreach ($employees as $employee) {
                 foreach ($employee['periods'] as $periodIndex => $period) {
                     $values = array(
-                        $employee['name'],
+                        $periodIndex === 0 ? $employee['name'] : '',
                         'LV' . (int) $period['id'],
                         (new DateTimeImmutable($period['start']))->format('d/m/Y'),
                         (new DateTimeImmutable($period['end']))->format('d/m/Y'),

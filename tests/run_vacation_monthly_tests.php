@@ -126,4 +126,10 @@ if (getenv('KREAFLOW_HTML_TEST_OUTPUT')) {
     $body=renderMonthlyFixture($fixture,$conf,$user);
     file_put_contents(getenv('KREAFLOW_HTML_TEST_OUTPUT'),'<!doctype html><html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font-family:Arial,sans-serif;margin:16px;color:#333}a{color:#444}.button,.butAction{font:inherit;padding:8px 12px;border:1px solid #aaa;background:#eee;text-decoration:none}table{width:100%}th{text-align:left}.liste_titre{background:#eee}select{font:inherit}</style><style>'.file_get_contents(__DIR__.'/../css/vacation_monthly.css').'</style>'.$body.'</html>');
 }
+$grouped=$project(array(monthlyLeave(41,'2026-01-05 03:00:00','2026-01-06 03:00:00'),monthlyLeave(42,'2026-01-12 03:00:00','2026-01-13 03:00:00')));
+$grouped['has_vacation_type']=true;
+$groupedHtml=renderMonthlyFixture($grouped,$conf,$user);
+checkMonthly(substr_count($groupedHtml,'/user/card.php?id=77')===1,'Employee name appears once per month');
+checkMonthly(substr_count($groupedHtml,'class="kf-vacation-monthly-total"')===1,'Monthly totals appear once per employee');
+checkMonthly(strpos($groupedHtml,'LV41')!==false && strpos($groupedHtml,'LV42')!==false,'All grouped periods remain visible');
 print "Monthly vacation regression checks passed\n";

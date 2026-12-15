@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Changed
-- Show only the leave reference in monthly vacation editing links, balance column widths and format repeated employee cells consistently.
+- Show only the leave reference in monthly vacation editing links, balance column widths and show each employee name and totals once per month on screen and in the PDF.
 - Use a white page background on the monthly vacation list and vacation calendar, preserving table and calendar colours.
 - Align the annual vacation page with the monthly list design and resolve native print table spacing that produced a title-only page.
 - Use the native annual-vacation print button and flow compact vacation calendar months across shared print pages.
