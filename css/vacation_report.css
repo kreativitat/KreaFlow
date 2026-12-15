@@ -69,10 +69,5 @@
 
 .kf-vacation-grid .kf-vacation-holiday, .kf-vacation-swatch.kf-vacation-holiday { background: #fff0cd; color: #57421a; }
 
-/* Unshaded calendar: keep values, text emphasis and separators visible. */
-.kf-vacation-report table.kf-vacation-grid,
-.kf-vacation-report table.kf-vacation-grid tr,
-.kf-vacation-report table.kf-vacation-grid th,
-.kf-vacation-report table.kf-vacation-grid td,
-.kf-vacation-report .kf-vacation-phone-calendar > span,
-.kf-vacation-report .kf-vacation-swatch { background: transparent !important; }
+/* Use the native white page canvas only on this report. */
+body.kf-native:has(.kf-vacation-report) { --kf-background: #fff; }

@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Changed
-- Remove background fills from the monthly vacation list and vacation calendar, retaining values, borders and native buttons.
+- Use a white page background on the monthly vacation list and vacation calendar, preserving table and calendar colours.
 - Align the annual vacation page with the monthly list design and resolve native print table spacing that produced a title-only page.
 - Use the native annual-vacation print button and flow compact vacation calendar months across shared print pages.
 - Refine the monthly vacation list with month bands, aligned numeric columns and native grey report buttons.
