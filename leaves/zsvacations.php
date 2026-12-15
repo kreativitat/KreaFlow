@@ -441,13 +441,13 @@ ksort($employees, SORT_NUMERIC);
 $pageTitle = $langs->trans('VacationsYearTitle', $selectedYear);
 llxHeader('', $pageTitle);
 ?>
-<link rel="stylesheet" type="text/css" href="<?php echo dol_buildpath('/kreaflow/css/schedule_vacations.css', 1); ?>">
+<link rel="stylesheet" type="text/css" href="<?php echo dol_buildpath('/kreaflow/css/schedule_vacations.css', 1) . '?v=' . filemtime(__DIR__ . '/../css/schedule_vacations.css'); ?>">
 <script>
 	window.VACATIONS_PRINT_URL = '<?php echo dol_escape_js(dol_buildpath('/kreaflow/leaves/zsvacations_print.php', 1)); ?>';
 </script>
 <script src="<?php echo dol_buildpath('/kreaflow/scripts/schedule_vacations.js', 1); ?>"></script>
 
-<div class="vacations-container">
+<div class="vacations-container vacations-annual">
 	<div class="vacations-header">
 	<h2 class="vacations-title">
 		<span class="vacations-title-text"><?php echo dol_escape_htmltag($pageTitle); ?></span>
@@ -458,7 +458,7 @@ llxHeader('', $pageTitle);
 		<div class="vacations-filters">
 			<form method="get" id="vacations-filter-form">
 				<label for="vacations-year"><?php echo $langs->trans('Year'); ?>:</label>
-				<select name="year" id="vacations-year">
+				<select class="flat" name="year" id="vacations-year">
 					<?php foreach ($years as $year): ?>
 						<option value="<?php echo (int) $year; ?>"
 							<?php echo ($year == $selectedYear) ? 'selected' : ''; ?>>
@@ -473,6 +473,7 @@ llxHeader('', $pageTitle);
 		</div>
 	</div>
 
+	<p class="vacations-company opacitymedium"><?php echo dol_escape_htmltag($mysoc->name); ?></p>
 	<?php if (!empty($leavesByEmployee)): ?>
 		<?php foreach ($employees as $empId => $name): ?>
 			<?php $records = $leavesByEmployee[$empId] ?? []; ?>
@@ -490,8 +491,8 @@ llxHeader('', $pageTitle);
 						<?php
 						$empLink = dol_buildpath('/user/card.php', 1) . '?id=' . (int) $empId;
 						echo '<a href="' . dol_escape_htmltag($empLink) . '" target="_blank" rel="noopener noreferrer">' . dol_escape_htmltag($name) . '</a>';
-						?> - <?php echo number_format($totalCalendarDays, 1); ?> Dias corridos
-						(<?php echo number_format($totalWorkdays, 1); ?> Dias uteis)
+						?>
+                        <small class="vacations-employee-total"><?php echo number_format($totalCalendarDays, 1); ?> <?php echo $langs->trans('VacationMonthlyCalendarDays'); ?> (<?php echo number_format($totalWorkdays, 1); ?> <?php echo $langs->trans('VacationMonthlyWeekdays'); ?>)</small>
 					</h3>
 					<table class="vacations-table">
 						<thead>
@@ -499,8 +500,8 @@ llxHeader('', $pageTitle);
 								<th class="col-ref"><?php echo $langs->trans('Ref'); ?></th>
 								<th class="col-date"><?php echo $langs->trans('DateStart'); ?></th>
 								<th class="col-date"><?php echo $langs->trans('EndDate'); ?></th>
-								<th class="col-days">Dia&#115; uteis</th>
-								<th class="col-days">Dia&#115; corridos</th>
+								<th class="col-days"><?php echo $langs->trans('VacationMonthlyWeekdays'); ?></th>
+								<th class="col-days"><?php echo $langs->trans('VacationMonthlyCalendarDays'); ?></th>
 							</tr>
 					</thead>
 						<tbody>
@@ -513,10 +514,10 @@ llxHeader('', $pageTitle);
 										echo '<a href="' . dol_escape_htmltag($refLink) . '" target="_blank" rel="noopener noreferrer">' . dol_escape_htmltag($refLabel) . '</a>';
 										?>
 									</td>
-									<td><?php echo dol_print_date($record['start'], '%d/%m/%Y'); ?></td>
-									<td><?php echo dol_print_date($record['end'], '%d/%m/%Y'); ?></td>
-									<td><?php echo number_format($record['days'], 1); ?> Dia&#115; uteis</td>
-									<td><?php echo number_format($record['total_days'] ?? 0, 1); ?> Dia&#115; corridos</td>
+									<td data-label="<?php echo dol_escape_htmltag($langs->trans('DateStart')); ?>"><?php echo dol_print_date($record['start'], '%d/%m/%Y'); ?></td>
+									<td data-label="<?php echo dol_escape_htmltag($langs->trans('EndDate')); ?>"><?php echo dol_print_date($record['end'], '%d/%m/%Y'); ?></td>
+									<td data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyWeekdays')); ?>"><?php echo number_format($record['days'], 1); ?></td>
+									<td data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyCalendarDays')); ?>"><?php echo number_format($record['total_days'] ?? 0, 1); ?></td>
 								</tr>
 						<?php endforeach; ?>
 					</tbody>
