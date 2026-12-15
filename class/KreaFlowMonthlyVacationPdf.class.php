@@ -27,6 +27,20 @@ class KreaFlowMonthlyVacationPdf
         $pdf->AddPage('P', 'A4');
         $pdf->SetFont(pdf_getPDFFont($langs), '', 9);
         $title = self::escape($langs->transnoentities('VacationMonthlyTitle', (int) $report['year']));
+        // Reserve the tallest employee cell for every period, including continuation rows.
+        $rowHeight = 12;
+        $nameWidth = ($pdf->getPageWidth() - 20) * .32 - 4;
+        foreach ($report['months'] as $employees) {
+            foreach ($employees as $employee) {
+                $pdf->SetFont('', 'B', 9);
+                $nameHeight = $pdf->getStringHeight($nameWidth, $employee['name']);
+                $pdf->SetFont('', '', 7);
+                $total = KreaFlowVacationReport::number($employee['calendar_days']) . ' ' . $langs->transnoentities('VacationMonthlyCalendarDays');
+                $total .= ' (' . KreaFlowVacationReport::number($employee['weekdays']) . ' ' . $langs->transnoentities('VacationMonthlyWeekdays') . ')';
+                $rowHeight = max($rowHeight, $nameHeight + $pdf->getStringHeight($nameWidth, $total) + 4);
+            }
+        }
+        $pdf->SetFont('', '', 9);
         $pdf->writeHTML('<h1 style="font-size:16pt;">' . $title . '</h1><p>' . self::escape($companyName) . '</p>', true, false, true, false);
         if (!empty($report['invalid_records'])) {
             $pdf->writeHTML('<p>' . self::escape($langs->transnoentities('VacationMonthlyInvalid', (int) $report['invalid_records'])) . '</p>', true, false, true, false);
@@ -72,7 +86,7 @@ class KreaFlowMonthlyVacationPdf
                             $total .= ' (' . KreaFlowVacationReport::number($employee['weekdays']) . ' ' . $langs->transnoentities('VacationMonthlyWeekdays') . ')';
                             $content .= '<br><span style="font-size:7pt;color:#555555;">' . self::escape($total) . '</span>';
                         }
-                        $table .= '<td style="border-bottom:0.3pt solid #dddddd;" width="' . $widths[$index] . '%">' . $content . '</td>';
+                        $table .= '<td height="' . ($rowHeight * 72 / 25.4) . 'pt" style="border-bottom:0.3pt solid #dddddd;" width="' . $widths[$index] . '%">' . $content . '</td>';
                     }
                     $table .= '</tr>';
                 }
