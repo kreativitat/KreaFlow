@@ -85,7 +85,7 @@ if (!function_exists('dol_escape_htmltag')) { function dol_escape_htmltag($value
 if (!function_exists('dol_buildpath')) { function dol_buildpath($path,$mode=0) { return '/custom'.$path; } }
 if (!function_exists('dolGetButtonAction')) {
     function dolGetButtonAction($label,$text='',$type='default',$url='',$id='',$right=1,$params=array()) {
-        return '<a class="butAction" id="'.dol_escape_htmltag($id).'" href="'.dol_escape_htmltag($url).'">'.dol_escape_htmltag($label).'</a>';
+        return '<a class="'.dol_escape_htmltag($params['attr']['classOverride']??'butAction').'" id="'.dol_escape_htmltag($id).'" href="'.dol_escape_htmltag($url).'">'.dol_escape_htmltag($label).'</a>';
     }
 }
 class MonthlyTemplateLang {
@@ -110,7 +110,7 @@ $user->rights->dolizsynch->vacations_monthly->write=0;
 $html=renderMonthlyFixture($r,$conf,$user);
 checkMonthly(strpos($html,'/leaves/card.php')===false,'Read-only report must not expose native holiday editor links, even with general shift write');
 checkMonthly(strpos($html,'LV11')!==false,'Read-only report retains source reference');
-checkMonthly(strpos($html,'zsvacations_monthly_print.php?year=2026')!==false,'Read-only readers have selected-year PDF export');
+checkMonthly(strpos($html,'zsvacations_monthly_print.php')!==false && strpos($html,'name="year" value="2026"')!==false,'Read-only readers have selected-year PDF export');
 $user->rights->dolizsynch->vacations_monthly->write=1;
 $html=renderMonthlyFixture($r,$conf,$user);
 checkMonthly(strpos($html,'&amp;action=edit')!==false,'Permitted editor receives native editing link');
@@ -119,6 +119,7 @@ checkMonthly(strpos($html,'<article')===false && strpos($html,'<nav')===false,'N
 checkMonthly(strpos($html,'zsvacations.php')===false && strpos($html,'month_report.php')===false,'No annual planner button');
 checkMonthly(strpos($html,'Os períodos são repartidos')===false,'Remove method paragraph');
 checkMonthly(strpos($html,'name="month"')===false,'Year-only filtering');
+checkMonthly(strpos($html,'class="button" type="submit" id="vacations-monthly-print"')!==false,'PDF uses native neutral button class');
 if (getenv('KREAFLOW_HTML_TEST_OUTPUT')) {
     $records=array(monthlyLeave(31,'2026-01-30 03:00:00','2026-02-03 03:00:00'),monthlyLeave(32,'2026-06-29 03:00:00','2026-06-30 03:00:00',1));
     $fixture=$project($records); $fixture['has_vacation_type']=true;

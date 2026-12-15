@@ -467,8 +467,6 @@ llxHeader('', $pageTitle);
 					<?php endforeach; ?>
 				</select>
 			</form>
-			<a class="butAction" href="<?php echo dol_buildpath('/kreaflow/leaves/month_report.php', 1) . '?year=' . (int) $selectedYear; ?>"><?php echo dol_escape_htmltag($langs->trans('VacationMapTitle', $selectedYear)); ?></a>
-			<a class="butAction" href="<?php echo dol_buildpath('/kreaflow/leaves/zsvacations_monthly.php', 1) . '?year=' . (int) $selectedYear; ?>"><?php echo dol_escape_htmltag($langs->trans('VacationMonthlyMenu')); ?></a>
 			<button type="button" class="vacations-print-btn">
 				<?php echo dol_escape_htmltag($langs->trans('Print')); ?>
 			</button>

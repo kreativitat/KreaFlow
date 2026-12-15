@@ -16,14 +16,15 @@
                 </select>
                 <button class="button" type="submit"><?php echo $langs->trans('Refresh'); ?></button>
             </form>
-            <?php if ($report):
-                $printLabel = $langs->trans('Print') . ' / PDF';
-                echo dolGetButtonAction($printLabel, '', 'default', dol_buildpath('/kreaflow/leaves/zsvacations_monthly_print.php', 1) . '?year=' . (int) $selectedYear,
-                    'vacations-monthly-print', 1, array('attr' => array('target' => '_blank', 'rel' => 'noopener noreferrer')));
-            endif; ?>
+            <?php if ($report): ?>
+            <form method="get" action="<?php echo dol_buildpath('/kreaflow/leaves/zsvacations_monthly_print.php', 1); ?>" target="_blank" rel="noopener noreferrer">
+                <input type="hidden" name="year" value="<?php echo (int) $selectedYear; ?>">
+                <button class="button" type="submit" id="vacations-monthly-print"><?php echo $langs->trans('Print'); ?> / PDF</button>
+            </form>
+            <?php endif; ?>
         </div>
     </div>
-    <p class="opacitymedium"><?php echo dol_escape_htmltag($mysoc->name); ?></p>
+    <p class="opacitymedium kf-vacation-monthly-company"><?php echo dol_escape_htmltag($mysoc->name); ?></p>
     <?php if ($report): ?>
     <?php if ($report['invalid_records']): ?><div class="warning"><?php echo dol_escape_htmltag($langs->trans('VacationMonthlyInvalid', $report['invalid_records'])); ?></div><?php endif; ?>
     <?php if (!$report['has_vacation_type']): ?><div class="warning"><?php echo dol_escape_htmltag($langs->trans('VacationMonthlyNoType')); ?></div><?php endif; ?>
@@ -39,7 +40,7 @@
             <?php if (!$employees): ?><tr class="kf-vacation-monthly-empty"><td colspan="6" class="opacitymedium"><?php echo dol_escape_htmltag($langs->trans('VacationMonthlyEmpty')); ?></td></tr><?php endif; ?>
             <?php foreach ($employees as $employee): ?>
                 <?php foreach ($employee['periods'] as $periodIndex => $period): ?>
-                <tr class="oddeven kf-vacation-monthly-period">
+                <tr class="oddeven kf-vacation-monthly-period<?php echo $periodIndex === 0 ? ' kf-vacation-monthly-employee-start' : ''; ?>">
                     <td class="kf-vacation-monthly-name" data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyEmployee')); ?>">
                         <a href="<?php echo dol_buildpath('/user/card.php', 1) . '?id=' . (int) $employee['id']; ?>"><?php echo dol_escape_htmltag($employee['name']); ?></a>
                         <?php if ($periodIndex === 0): ?><small class="kf-vacation-monthly-total"><?php echo KreaFlowVacationReport::number($employee['calendar_days']) . ' ' . dol_escape_htmltag($langs->trans('VacationMonthlyCalendarDays')); ?> (<?php echo KreaFlowVacationReport::number($employee['weekdays']) . ' ' . dol_escape_htmltag($langs->trans('VacationMonthlyWeekdays')); ?>)</small><?php endif; ?>

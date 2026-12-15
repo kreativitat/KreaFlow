@@ -16,7 +16,6 @@ $shortDays = array('ShortSunday', 'ShortMonday', 'ShortTuesday', 'ShortWednesday
 $summaryFields = array('scheduled' => 'VacationMapScheduled', 'entitlement' => 'VacationMapEntitlement',
 	'unplanned' => 'VacationMapUnplanned', 'elapsed' => 'VacationMapElapsed', 'remaining' => 'VacationMapRemaining');
 ?>
-<p class="opacitymedium kf-vacation-note"><?php echo $escape($langs->trans('VacationMapMethod', $today)); ?></p>
 <?php if (!empty($report['invalid_records'])): ?><div class="warning"><?php echo $escape($langs->trans('VacationMapInvalidRecords', $report['invalid_records'])); ?></div><?php endif; ?>
 <?php if (empty($report['has_vacation_type'])): ?>
 <div class="warning"><?php echo $escape($langs->trans('VacationMapNoType')); ?></div>
@@ -24,12 +23,7 @@ $summaryFields = array('scheduled' => 'VacationMapScheduled', 'entitlement' => '
 <?php if (!$report['employees']): ?>
 <div class="info"><?php echo $escape($langs->trans('NoDataFound')); ?></div>
 <?php else: ?>
-<nav class="kf-vacation-jump" aria-label="<?php echo $escape($langs->trans('VacationMapNavigation')); ?>">
-<a href="#vacation-summary"><?php echo $escape($langs->trans('VacationMapSummary')); ?></a>
-<?php foreach ($monthReports as $month => $monthReport): $monthName = $months[$month]; ?>
-<a href="#vacation-month-<?php echo $month; ?>"><?php echo $escape($monthName); ?></a>
-<?php endforeach; ?>
-</nav>
+
 <section class="kf-vacation-section" id="vacation-summary">
 <h2><?php echo $escape($langs->trans('VacationMapSummary')); ?> · <?php echo (int) $selectedYear; ?></h2>
 <p class="kf-vacation-print-company"><?php echo $escape($companyName); ?></p>
