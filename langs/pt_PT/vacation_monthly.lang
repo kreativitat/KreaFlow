@@ -1,0 +1,12 @@
+# Monthly vacation report
+VacationMonthlyMenu=Férias por mês
+VacationMonthlyTitle=Férias por mês — %s
+VacationMonthlyAnnual=Férias por ano
+VacationMonthlyCalendarDays=Dias corridos
+VacationMonthlyWeekdays=Dias úteis
+VacationMonthlyEmpty=Não existem funcionários com férias marcadas neste mês.
+VacationMonthlyNavigation=Ir para o mês
+VacationMonthlyMethod=Os períodos são repartidos por mês segundo as datas do dia de trabalho. Os totais por funcionário contam as datas sobrepostas uma única vez. Os dias úteis correspondem a segunda a sexta-feira, incluindo feriados.
+VacationMonthlyReadError=Não foi possível carregar as férias. Tente novamente.
+VacationMonthlyInvalid=Foram excluídos %s registos de férias inválidos.
+VacationMonthlyNoType=Não existe um tipo de férias ativo configurado.

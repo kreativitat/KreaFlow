@@ -493,6 +493,12 @@ class modDoliZSynch extends DolibarrModules
 		$this->rights[$r][5] = 'read';
 		$r++;
 
+		$this->rights[$r][0] = 1565581415;
+		$this->rights[$r][1] = 'View monthly vacations';
+		$this->rights[$r][4] = 'vacations_monthly';
+		$this->rights[$r][5] = 'read';
+		$r++;
+
 		$this->menu = array();
 		$r = 0;
 		// Add here entries to declare new menus
@@ -1138,6 +1144,32 @@ class modDoliZSynch extends DolibarrModules
 		$this->import_run_sql_after_array[$r] = array();
 		$r++; */
 		/* END MODULEBUILDER IMPORT MYOBJECT */
+		// The report-only right must not grant access to annual planner mutations.
+		foreach (array('degema', 'hrm') as $vacationMainMenu) {
+			$this->menu[] = array(
+				'fk_menu' => 'fk_mainmenu=' . $vacationMainMenu . ',fk_leftmenu=' . $vacationMainMenu . '_leaves',
+				'type' => 'left',
+				'titre' => 'VacationMonthlyMenu',
+				'mainmenu' => $vacationMainMenu,
+				'leftmenu' => $vacationMainMenu . '_vacations_monthly',
+				'url' => '/kreaflow/leaves/zsvacations_monthly.php',
+				'langs' => 'vacation_monthly@kreaflow',
+				'position' => $vacationMainMenu === 'degema' ? 3313 : 3332,
+				'enabled' => '$conf->' . $vacationMainMenu . '->enabled',
+				'perms' => '($user->rights->dolizsynch->shift->schedule_vacations_view || $user->rights->dolizsynch->vacations_monthly->read)',
+				'target' => '',
+				'user' => 0,
+			);
+		}
+
+		foreach ($this->menu as &$vacationMenu) {
+			if (in_array($vacationMenu['leftmenu'] ?? '', array('degema_leaves', 'hrm_leaves'), true)
+				&& ($vacationMenu['perms'] ?? '') === '$user->rights->dolizsynch->shift->schedule_vacations_view') {
+				$vacationMenu['perms'] = '($user->rights->dolizsynch->shift->schedule_vacations_view || $user->rights->dolizsynch->vacations_monthly->read)';
+			}
+		}
+		unset($vacationMenu);
+
 	}
 	/**
 	 *  Function called when module is enabled.

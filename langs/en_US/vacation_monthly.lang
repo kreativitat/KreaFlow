@@ -1,0 +1,12 @@
+# Monthly vacation report
+VacationMonthlyMenu=Vacations by month
+VacationMonthlyTitle=Vacations by month — %s
+VacationMonthlyAnnual=Vacations by year
+VacationMonthlyCalendarDays=Calendar days
+VacationMonthlyWeekdays=Weekdays
+VacationMonthlyEmpty=No employees have vacations scheduled in this month.
+VacationMonthlyNavigation=Go to month
+VacationMonthlyMethod=Periods are clipped to each month using their working-day dates. Employee totals count overlapping dates once. Weekdays mean Monday to Friday, including public holidays.
+VacationMonthlyReadError=Unable to load vacations. Please try again.
+VacationMonthlyInvalid=%s invalid vacation records were excluded.
+VacationMonthlyNoType=No active vacation type is configured.

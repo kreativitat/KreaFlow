@@ -61,6 +61,8 @@ jobs:
       - name: Verify public configuration and synthetic financial regressions
         run: |
           php tests/run_public_configuration_tests.php
+          php tests/run_vacation_report_tests.php
+          php tests/run_vacation_monthly_tests.php
           php tests/run_forecast_calculation_tests.php
           php tests/run_kitchen_tests.php
           php test/invoice_precision_test.php

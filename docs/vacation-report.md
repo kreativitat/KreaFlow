@@ -19,3 +19,22 @@ Planner intervals use stored operational cutoffs and half-open ends with calenda
 ## Deployment
 
 Deploy only the nine runtime files associated with this report, preserving independent production translation additions. No migration, module reactivation, financial writes or scheduled jobs are needed. The existing provider version remains 3.6.2; this is an additive report patch. Back up replaced files and retain absent-file identities, then PHP-lint before replacement and verify every deployed SHA-256. Rollback restores the backed-up files and removes only newly introduced report files listed in the deployment manifest.
+
+## Monthly period report
+
+`leaves/zsvacations_monthly.php` (**Férias por mês**) presents January–December sections, with only employees whose vacation overlaps the month. It retains the annual period report's reference, start/end, weekday and calendar-day columns. Period dates and counts are clipped to each month. The existing operational-date projection handles DST, partial days and year boundaries. Employee totals cap overlapping dates at one day; individual source records remain separately visible. Weekdays mean Monday–Friday, including public holidays, as in the annual report.
+
+The report matches the annual page's active vacation types and company/global/null leave-sharing rules. Historical employees with scoped leave remain included. It reads no quotas, public-holiday dictionary, financial records or planner visibility overrides. Query errors show an error instead of an empty report. Year selection, month jump links and browser Print / Save as PDF are available; narrow screens display each source row as labelled fields.
+
+Access accepts existing `schedule_vacations_view` readers or the new `dolizsynch.vacations_monthly.read` right (1565581415). The new right grants only this report. External users and disabled providers are denied before SQL. New installs declare the right and DeGema/HR menus in the provider descriptor. Existing installs must register this exact right, grant it to the authorized groups in the intended enabled companies, and add the two menu rows while preserving existing menu positions and rights; do not reactivate the module. Back up the affected rights/menu rows and runtime files first. Rollback restores those exact rows/files and removes newly added files/rows only.
+
+Run `DOLIBARR_TEST_ROOT=/path/to/dolibarr/html php tests/run_vacation_monthly_tests.php` for month boundaries, cross-year clipping, both DST transitions, leap day, partial modes, overlap, source references, empty months, denial-before-SQL and scoped source queries. UI reference: the existing `leaves/zsvacations.php`, installed Dolibarr 24 UI components and core `holiday/month_report.php`.
+
+The existing-install upgrade helper is CLI-only and defaults to a read-only plan:
+
+```sh
+php scripts/install_vacation_monthly_report.php --user-id=ADMIN_ID --groups=GROUP_ID,GROUP_ID
+php scripts/install_vacation_monthly_report.php --user-id=ADMIN_ID --groups=GROUP_ID,GROUP_ID --apply --backup-dir=/private/backup-directory
+```
+
+Choose the authorized group IDs for this installation; the helper does not create memberships or grant access to disabled companies. It requires an active internal global administrator, backs up affected metadata outside the web root, uses the native group/menu APIs, applies the report-only permission in a transaction and verifies grants and menu creation. Repeating the operation should report zero changes. Preserve independent deployed descriptor settings when applying the additive descriptor patch.
