@@ -4,6 +4,7 @@ Monthly vacation report: equal period row heights and employee names without tot
 ## Unreleased
 
 ### Fixed
+- Keep the selected start date when creating or editing leave. Use one date for partial leave and show the last selected day when reopening a full-day period.
 - Restore the leave list across daylight-saving changes, count timed absences from their actual hours, and keep page totals limited to visible rows. Localize day headings and reflow the table on phones.
 
 ### Changed
