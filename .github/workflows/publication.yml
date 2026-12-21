@@ -61,6 +61,7 @@ jobs:
       - name: Verify public configuration and synthetic financial regressions
         run: |
           php tests/run_public_configuration_tests.php
+          php tests/run_leave_list_tests.php
           php tests/run_vacation_report_tests.php
           KREAFLOW_HTML_TEST_OUTPUT=/tmp/monthly-vacation-fixture.html php tests/run_vacation_monthly_tests.php
           KREAFLOW_PDF_TEST_OUTPUT=/tmp/monthly-vacation-fixture.pdf php tests/run_vacation_monthly_pdf_tests.php

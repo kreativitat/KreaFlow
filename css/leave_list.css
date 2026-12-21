@@ -1,0 +1,68 @@
+/* Copyright (C) 2026 Kreativität Works <mail@kreativitat.com>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+.kf-leave-list td[data-label]:last-child { overflow-wrap: anywhere; }
+.kf-leave-list tr.liste_titre_filter td.nowraponall { white-space: nowrap; }
+.kf-leave-list td.right { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+	.kf-leave-list table.liste, .kf-leave-list tbody {
+		display: block;
+		width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
+	}
+	.kf-leave-list tr {
+		display: block;
+		padding: .55rem;
+		height: auto;
+		border-bottom: 1px solid var(--colorborder, #ddd);
+	}
+	.kf-leave-list tr.liste_titre_filter, .kf-leave-list tr.liste_titre {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: .4rem;
+	}
+	.kf-leave-list table.liste :is(th, td) {
+		box-sizing: border-box;
+		min-width: 0;
+		max-width: 100%;
+		height: auto;
+		padding: .3rem;
+		border: 0;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	.kf-leave-list tr.liste_titre_filter {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.kf-leave-list tr.liste_titre_filter td:first-child,
+	.kf-leave-list tr.liste_titre_filter td:last-child { grid-column: 1 / -1; }
+	.kf-leave-list tr.liste_titre_filter :is(input, select) {
+		font-size: 16px;
+		max-width: 100%;
+		box-sizing: border-box;
+	}
+	.kf-leave-list tr.liste_titre_filter :is(input[name="search_all"], select, .select2-container) {
+		width: 100% !important;
+		max-width: 100% !important;
+	}
+	.kf-leave-list tr.liste_titre_filter td.nowraponall input { max-width: calc(100% - 1.6rem); }
+	.kf-leave-list .kf-spacer, .kf-leave-list tr.liste_titre th:not(:has(a)) { display: none; }
+	.kf-leave-list table.liste td[data-label] {
+		display: grid;
+		grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+		gap: .6rem;
+		text-align: right;
+	}
+	.kf-leave-list td[data-label]::before {
+		content: attr(data-label);
+		text-align: left;
+		font-weight: 500;
+		color: var(--colortexttitlenotab, inherit);
+	}
+	.kf-leave-list tr.oddeven td:first-child { font-weight: 600; }
+	.kf-leave-list tr.oddeven td:last-child:empty { display: none; }
+}
