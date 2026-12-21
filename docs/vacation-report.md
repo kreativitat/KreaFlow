@@ -12,6 +12,12 @@ The read-only projection uses `dolizsynch_leave` and configured vacation types, 
 
 Planner intervals use stored operational cutoffs and half-open ends with calendar arithmetic across DST. The standalone card's date-only inclusive records are recognized when their cutoff is positive, plus equal midnight endpoints. Multi-day midnight records at cutoff zero cannot identify their writer convention; retain the planner half-open convention. Invalid records produce an explicit exclusion warning on screen and in Excel.
 
+## Year selection and overlaps
+
+Both period lists always offer the current and next Lisbon calendar years, the selected year and the range covered by company-visible vacations (2000–2100). An empty year stays empty. The annual screen and its PDF share the monthly list’s active-type source query and require annual access. The calendar retains historical inactive types. The lists and map use the same operational dates, with the last covered day shown inclusively and each employee’s daily total capped at one. Where bookings exceed that cap, the map lists the contributing references and their dates within the selected year. Correct the source record after verification. Never infer that the latest reference supersedes another.
+
+Deploy the two report classes before the annual page and PDF, and deploy both monthly language files with the map endpoint, template and stylesheet. No schema or permission change is needed.
+
 ## Verification
 
 `DOLIBARR_TEST_ROOT=/path/to/dolibarr/html php tests/run_vacation_report_tests.php` covers both DST transitions, leap day, cross-year clipping, all partial modes, hourly allocation, legacy cards, overlap, invalid rows, missing quota and access denial. PHP 8.2 lint/regressions and Dolibarr's bundled PhpSpreadsheet fixture export passed. Synthetic browser rendering passed at 1280px and 320px, with document width exactly 320px at the narrow breakpoint. Review by the Integration & ERP specialist found no remaining blockers after fixes.

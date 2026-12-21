@@ -12,3 +12,4 @@ VacationMonthlyInvalid=%s invalid vacation records were excluded.
 VacationMonthlyNoType=No active vacation type is configured.
 VacationMonthlyEmployee=Employee
 VacationMapMenu=Vacation calendar
+VacationMapOverlap=Vacation periods overlap. Each date counts for at most one day.

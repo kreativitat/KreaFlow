@@ -28,6 +28,35 @@ class KreaFlowVacationReport
 		return $rows;
 	}
 
+	/** Prefer configured vacation codes. A public holiday (feriado) is not vacation. */
+	public static function vacationTypeIds(array $types)
+	{
+		$typeIds = array();
+		foreach ($types as $type) {
+			if (in_array(strtoupper(trim($type->code)), array('CP', 'VAC', 'VACATION', 'FERIAS', 'FERIA', 'FERIE'), true)) {
+				$typeIds[] = (int) $type->rowid;
+			}
+		}
+		if (!$typeIds) {
+			foreach ($types as $type) {
+				if (preg_match('/\bf[eé]rias?\b|\bvacations?\b/iu', $type->label)) $typeIds[] = (int) $type->rowid;
+			}
+		}
+		return $typeIds;
+	}
+
+	/** Monday through Friday, including public holidays, weighted by scheduled time. */
+	public static function weekdays(array $days)
+	{
+		$total = 0;
+		foreach ($days as $date => $weight) {
+			if ((int) (new DateTimeImmutable($date, new DateTimeZone('Europe/Lisbon')))->format('N') <= 5) {
+				$total += $weight;
+			}
+		}
+		return $total;
+	}
+
 	public static function load($db, $conf, $user, $year, $today)
 	{
 		if (!self::canRead($conf, $user)) throw new RuntimeException('Vacation report access denied');
@@ -37,17 +66,7 @@ class KreaFlowVacationReport
 		$helper = new ZSLeaves($db);
 		$types = self::rows($db, 'SELECT rowid, code, label FROM ' . MAIN_DB_PREFIX . 'c_holiday_types'
 			. ' WHERE entity IN (0, ' . $entity . ')');
-		$typeIds = array();
-		foreach ($types as $type) {
-			if (in_array(strtoupper(trim($type->code)), array('CP', 'VAC', 'VACATION', 'FERIAS', 'FERIA', 'FERIE'), true)) {
-				$typeIds[] = (int) $type->rowid;
-			}
-		}
-		if (!$typeIds) {
-			foreach ($types as $type) {
-				if (preg_match('/f[eé]ri|vac/iu', $type->label)) $typeIds[] = (int) $type->rowid;
-			}
-		}
+		$typeIds = self::vacationTypeIds($types);
 		$typeSql = implode(',', $typeIds ?: array(-1));
 		// Fetch a bounded margin: stored operational cutoffs can cross calendar midnight.
 		$lower = sprintf('%04d-12-31 00:00:00', $year - 1);
@@ -56,7 +75,7 @@ class KreaFlowVacationReport
 			. ' FROM ' . MAIN_DB_PREFIX . 'dolizsynch_leave'
 			. ' WHERE (entity IS NULL OR entity IN (0, ' . $entity . '))'
 			. ' AND fk_type IN (' . $typeSql . ')'
-			. " AND date_end > '" . $db->escape($lower) . "' AND date_start < '" . $db->escape($upper) . "'");
+			. " AND date_end > '" . $db->escape($lower) . "' AND date_start < '" . $db->escape($upper) . "' ORDER BY date_start, rowid");
 		$ids = $helper->getEntityEmployeesForYear($year, $entity, 2, 'u.firstname');
 		if (!empty($helper->errors)) throw new RuntimeException('Unable to read vacation employees');
 		// Retain historical employees with company-owned leave, as on the annual overview.
@@ -98,11 +117,13 @@ class KreaFlowVacationReport
 	{
 		$rows = array();
 		$invalidRecords = 0;
+		$cappedDates = array();
 		foreach ($employees as $employee) {
 			$rows[(int) $employee->rowid] = array(
 				'id' => (int) $employee->rowid,
 				'name' => trim($employee->firstname . ' ' . $employee->lastname),
 				'number' => (string) $employee->ref_employee,
+				'periods' => array(), 'overlapping_periods' => array(),
 				'days' => array(), 'months' => array_fill(1, 12, 0), 'scheduled' => 0,
 				'elapsed' => 0, 'entitlement' => null, 'unplanned' => null, 'remaining' => null,
 			);
@@ -135,6 +156,7 @@ class KreaFlowVacationReport
 				if ($minutes <= 0) { $invalidRecords++; continue; }
 				$fraction = min(1, $minutes / max(1, $dayMinutes));
 			}
+			$periodDays = array();
 			$firstDate = key($dates);
 			foreach ($dates as $date => $unused) {
 				if ((int) substr($date, 0, 4) !== (int) $year) continue;
@@ -145,9 +167,19 @@ class KreaFlowVacationReport
 					$weight = $fraction * $overlap / max(1, $end->getTimestamp() - $start->getTimestamp());
 				}
 				if (!$weight) continue;
+				$periodDays[$date] = $weight;
 				$previous = $rows[$id]['days'][$date] ?? 0;
-				// Overlapping full days are one absence, rather than duplicate vacation usage.
+				// Two complementary half-days are valid. Flag only totals above one day.
+				if ($previous + $weight > 1 + 1e-9) $cappedDates[$id][$date] = true;
 				$rows[$id]['days'][$date] = min(1, $previous + $weight);
+			}
+			if ($periodDays) {
+				$periodDates = array_keys($periodDays);
+				$rows[$id]['periods'][] = array(
+					'id' => (int) ($record->rowid ?? 0),
+					'start' => $periodDates[0], 'end' => end($periodDates),
+					'calendar_days' => array_sum($periodDays), 'weekdays' => self::weekdays($periodDays),
+				);
 			}
 		}
 		$seen = array();
@@ -159,8 +191,19 @@ class KreaFlowVacationReport
 			if ($rows[$id]['entitlement'] === null) $rows[$id]['entitlement'] = 0;
 			$rows[$id]['entitlement'] += (float) $quota->days_total;
 		}
-		foreach ($rows as &$row) {
+		foreach ($rows as $id => &$row) {
+			if (!empty($cappedDates[$id])) {
+				foreach ($row['periods'] as $period) {
+					foreach ($cappedDates[$id] as $date => $unused) {
+						if ($period['start'] <= $date && $date <= $period['end']) {
+							$row['overlapping_periods'][] = $period;
+							break;
+						}
+					}
+				}
+			}
 			ksort($row['days']);
+			$row['weekdays'] = self::weekdays($row['days']);
 			foreach ($row['days'] as $date => $value) {
 				$row['months'][(int) substr($date, 5, 2)] += $value;
 				$row['scheduled'] += $value;

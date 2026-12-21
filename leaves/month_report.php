@@ -18,7 +18,7 @@
 require '../../../main.inc.php';
 require_once __DIR__ . '/../class/KreaFlowVacationReport.class.php';
 
-$langs->loadLangs(array('main', 'users', 'dolizsynch@kreaflow'));
+$langs->loadLangs(array('main', 'users', 'dolizsynch@kreaflow', 'vacation_monthly@kreaflow'));
 if (!KreaFlowVacationReport::canRead($conf, $user)) accessforbidden();
 
 $selectedYear = (int) GETPOST('year', 'int');

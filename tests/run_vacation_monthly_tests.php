@@ -60,12 +60,14 @@ $user->rights->dolizsynch->shift->schedule_vacations_view=1;
 checkMonthly(KreaFlowMonthlyVacationReport::canRead($conf,$user),'Existing annual readers retain access');
 class MonthlyFixtureDb {
     public $queries=array(); private $rows=array();
+    public $bounds=array('first_date'=>'2025-01-01','last_date'=>'2027-01-01');
+    public $records;
     public function escape($value) { return addslashes($value); }
     public function query($sql) {
         $this->queries[]=$sql;
         if (strpos($sql,'c_holiday_types')!==false) $this->rows=array((object)array('rowid'=>3,'code'=>'CP','label'=>'Vacation'));
-        elseif(strpos($sql,'MIN(')!==false) $this->rows=array((object)array('first_date'=>'2025-01-01','last_date'=>'2027-01-01'));
-        else $this->rows=array(monthlyLeave(11,'2026-01-01 03:00:00','2026-01-02 03:00:00'));
+        elseif(strpos($sql,'MIN(')!==false) $this->rows=array((object)$this->bounds);
+        else $this->rows=$this->records ?? array(monthlyLeave(11,'2026-01-01 03:00:00','2026-01-02 03:00:00'));
         return true;
     }
     public function fetch_object($result) { return array_shift($this->rows); }
@@ -81,6 +83,49 @@ foreach(array_slice($db->queries,1) as $sql) {
 }
 checkMonthly(strpos($db->queries[0],'active = 1 AND entity IN (0, 7)')!==false,'Match annual type activation and ownership');
 checkMonthly(in_array(2025,$r['years']) && in_array(2027,$r['years']),'Source years retained');
+
+// Both selectors offer the next Lisbon year even on a company with no source rows.
+$emptyDb = new MonthlyFixtureDb();
+$emptyDb->bounds = array('first_date'=>null, 'last_date'=>null);
+$emptyDb->records = array();
+$currentYear = (int) (new DateTimeImmutable('now', new DateTimeZone('Europe/Lisbon')))->format('Y');
+$annual = KreaFlowMonthlyVacationReport::loadAnnual($emptyDb, $conf, $user, $currentYear);
+$monthly = KreaFlowMonthlyVacationReport::load($emptyDb, $conf, $user, $currentYear);
+checkMonthly($annual['years'] === array($currentYear + 1, $currentYear) && $annual['years'] === $monthly['years'],
+    'Allow planning before any vacation exists');
+checkMonthly(!$annual['employees'] && !array_filter($monthly['months']), 'No bookings invented');
+$selected = KreaFlowMonthlyVacationReport::loadAnnual($emptyDb, $conf, $user, 2095);
+checkMonthly(in_array(2095, $selected['years'], true), 'Explicit year retained');
+$user->rights->dolizsynch->shift->schedule_vacations_view = 0;
+$user->rights->dolizsynch->vacations_monthly->read = 1;
+try {
+    KreaFlowMonthlyVacationReport::loadAnnual(new MonthlyNoQueryDb(), $conf, $user, 2027);
+    throw new RuntimeException('Unexpected annual access');
+} catch (RuntimeException $error) {
+    checkMonthly($error->getMessage() === 'Annual vacation report access denied', 'Monthly readers denied before annual SQL');
+}
+$user->rights->dolizsynch->shift->schedule_vacations_view = 1;
+
+$crossYearDb = new MonthlyFixtureDb();
+$crossYearDb->records = array(monthlyLeave(51,'2026-12-30 03:00:00','2027-01-06 03:00:00'),
+    monthlyLeave(52,'2027-01-04 03:00:00','2027-01-05 03:00:00'));
+$annual = KreaFlowMonthlyVacationReport::loadAnnual($crossYearDb, $conf, $user, 2027);
+$monthly = KreaFlowMonthlyVacationReport::load($crossYearDb, $conf, $user, 2027);
+$staff = $annual['employees'][77];
+checkMonthly($staff['scheduled'] === 5 && $staff['weekdays'] === 3 && count($staff['periods']) === 2,
+    'Cap overlapping annual dates, preserving the two contributing records');
+checkMonthly($staff['periods'] === $monthly['months'][1][77]['periods'] && $staff['periods'][0]['start'] === '2027-01-01'
+    && $staff['periods'][0]['end'] === '2027-01-05', 'Year and month clip to the same inclusive dates');
+$previous = KreaFlowMonthlyVacationReport::loadAnnual($crossYearDb, $conf, $user, 2026);
+checkMonthly($previous['employees'][77]['scheduled'] === 2 && $previous['employees'][77]['periods'][0]['end'] === '2026-12-31',
+    'Clip at December 31 without counting part of January');
+$crossYearDb->records = array(monthlyLeave(53,'2026-12-31 03:00:00','2027-01-01 03:00:00'));
+checkMonthly(!KreaFlowMonthlyVacationReport::loadAnnual($crossYearDb, $conf, $user, 2027)['employees'],
+    'January 1 cutoff is not a vacation in the next year');
+$crossYearDb->records = array(monthlyLeave(54,'2027-03-26 03:00:00','2027-03-29 03:00:00'),
+    monthlyLeave(55,'2027-03-29 03:00:00','2027-03-29 05:00:00',3,120));
+$staff = KreaFlowMonthlyVacationReport::loadAnnual($crossYearDb, $conf, $user, 2027)['employees'][77];
+checkMonthly($staff['scheduled'] === 3.25 && $staff['weekdays'] === 1.25, 'Annual DST and partial days');
 if (!function_exists('dol_escape_htmltag')) { function dol_escape_htmltag($value) { return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8'); } }
 if (!function_exists('dol_buildpath')) { function dol_buildpath($path,$mode=0) { return '/custom'.$path; } }
 if (!function_exists('dolGetButtonAction')) {
