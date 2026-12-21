@@ -60,29 +60,14 @@ require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
 require_once DOL_DOCUMENT_ROOT . '/core/lib/files.lib.php';
 require_once DOL_DOCUMENT_ROOT . '/core/lib/images.lib.php';
 require_once __DIR__ . '/../class/zsleaves.class.php';
+require_once __DIR__ . '/../lib/leave_card.lib.php';
 
 global $db, $langs, $user, $conf;
 
-$langs->loadLangs(array('main', 'holiday', 'other'));
+$langs->loadLangs(array('main', 'holiday', 'hrm', 'other', 'errors', 'dolizsynch@kreaflow'));
 
 if (empty($conf->dolizsynch->enabled)) accessforbidden();
 if (empty($user->rights->dolizsynch->shift->read)) accessforbidden();
-
-$getDateWithTime = function ($prefix, $fallbackTs = 0) {
-	$year = GETPOSTINT($prefix . 'year');
-	$month = GETPOSTINT($prefix . 'month');
-	$day = GETPOSTINT($prefix . 'day');
-	$hour = GETPOSTINT($prefix . 'hour');
-	$min = GETPOSTINT($prefix . 'min');
-
-	if ($year && $month && $day) {
-		$ts = dol_mktime($hour, $min, 0, $month, $day, $year);
-		if ($ts > 0) return $ts;
-	}
-
-	$alt = GETPOSTDATE($prefix);
-	return $alt ?: $fallbackTs;
-};
 
 $action = GETPOST('action', 'aZ09');
 $confirm = GETPOST('confirm', 'alpha');
@@ -92,8 +77,7 @@ $object = new ZSLeaves($db);
 $form = new Form($db);
 $formfile = new FormFile($db);
 
-$partialMode = GETPOSTINT('halfday');
-$dayChangeHour = (int) getDolGlobalString('ZS_PUNCH_DAY_CHANGE_HOUR', 0);
+$partialMode = GETPOSTINT('halfday', 3);
 
 $currentEntity = (int) $conf->entity;
 
@@ -101,8 +85,8 @@ $currentEntity = (int) $conf->entity;
 $includeEmployees = $object->getEntityEmployees($currentEntity, 1);
 
 // Preload object data when an id is provided (needed for file paths and permissions)
-if ($id > 0) {
-	$object->fetch($id);
+if ($id && $object->fetch($id) <= 0) {
+	accessforbidden();
 }
 
 // -----------------------------------------------------------------------------
@@ -129,26 +113,10 @@ $relativepathwithnofile = $object->id ? $subdir . '/' : '';
 
 $canEdit = !empty($user->rights->dolizsynch->shift->write);
 
-$targetWeekIso = $object->date_start
-	? dol_print_date($object->date_start, '%Y-%m-%d')
-	: dol_print_date(dol_now('tzuser'), '%Y-%m-%d');
-$scheduleLinkUrl = dol_buildpath('/kreaflow/schedule/schedule_employees.php', 1) . '?week=' . urlencode($targetWeekIso);
-
-function buildTimestampFromPost($prefix, $hour = 0, $min = 0)
-{
-	$y = GETPOSTINT($prefix . 'year');
-	$m = GETPOSTINT($prefix . 'month');
-	$d = GETPOSTINT($prefix . 'day');
-	if ($y && $m && $d) {
-		return dol_mktime($hour, $min, 0, $m, $d, $y);
-	}
-	return 0;
-}
-
 function injectHolidayIconLink($url)
 {
 	if (empty($url)) return;
-	print '<script>
+	print '<script nonce="' . getNonce() . '">
 document.addEventListener("DOMContentLoaded", function() {
 	const selector = ".infobox-holiday .fa-umbrella-beach, .fa-umbrella-beach.infobox-holiday, .infobox-holiday.fas.fa-umbrella-beach";
 	const icon = document.querySelector(selector);
@@ -172,96 +140,29 @@ document.addEventListener("DOMContentLoaded", function() {
 // Actions
 // -----------------------------------------------------------------------------
 
-if ($action === 'add' && !empty($user->rights->dolizsynch->shift->write)) {
+$dayChangeHour = isset($object->day_change_hour) ? (int) $object->day_change_hour : shiftplanner_get_day_change_hour();
+$periodError = '';
+if ($canEdit && (($action === 'add' && !$id) || ($action === 'update' && $id > 0))) {
+	$creating = $action === 'add';
 	$object->fk_user = GETPOSTINT('fk_user');
 	$object->fk_type = GETPOSTINT('fk_type');
-	$object->halfday = in_array($partialMode, array(1, 2, 3), true) ? $partialMode : 0;
 	$object->description = trim(GETPOST('description', 'restricthtml'));
-
-	if ($partialMode === 1) { // half day (0.5 day)
-		$object->date_start = $getDateWithTime('date_start');
-		$object->date_end = $getDateWithTime('date_end');
-		$object->minutes_total = 0;
-	} elseif ($partialMode === 2) { // period with times
-		$object->date_start = buildTimestampFromPost('date_start', GETPOSTINT('date_starthour'), GETPOSTINT('date_startmin'));
-		$object->date_end = buildTimestampFromPost('date_end', GETPOSTINT('date_endhour'), GETPOSTINT('date_endmin'));
-		$object->minutes_total = 0;
-	} elseif ($partialMode === 3) { // minutes only
-		$object->date_start = buildTimestampFromPost('date_start', $dayChangeHour, 0);
-		$minutesVal = GETPOSTINT('minutes_total');
-		$minutesVal = max(0, $minutesVal);
-		$object->minutes_total = $minutesVal;
-		$object->date_end = $object->date_start ? ($object->date_start + ($minutesVal * 60)) : 0;
-	} else { // full day
-		$object->date_start = $getDateWithTime('date_start');
-		$object->date_end = $getDateWithTime('date_end');
-		$object->minutes_total = 0;
-	}
-
-	if ($object->date_end && $object->date_start && $object->date_end < $object->date_start) {
-		setEventMessages($langs->trans("ErrorEndDateBeforeStartDate"), null, 'errors');
-		$action = 'create';
-	} elseif (
-		in_array($partialMode, array(1, 2, 3), true)
-		&& $object->date_end && $object->date_start
-		&& dol_print_date($object->date_start, '%Y-%m-%d') !== dol_print_date($object->date_end, '%Y-%m-%d')
-	) {
-		setEventMessages($langs->trans("ErrorPartialLeaveSameDay"), null, 'errors');
-		$action = 'create';
+	$mode = in_array($partialMode, array(1, 2, 3), true) ? $partialMode : 0;
+	$periodError = kreaflow_leave_card_apply_period($object, $mode, $dayChangeHour);
+	$action = $creating ? 'create' : 'edit';
+	if ($periodError) {
+		setEventMessages($langs->trans($periodError), null, 'errors');
 	} else {
-		$res = $object->create($user);
+		$res = $creating ? $object->create($user) : $object->update($user);
 		if ($res > 0) {
-			header('Location: ' . dol_buildpath('/kreaflow/leaves/card.php', 1) . '?id=' . $object->id);
-			exit;
-		}
-		setEventMessages($object->error ? $object->error : $langs->trans("Error"), $object->errors, 'errors');
-		$action = 'create';
-	}
-} elseif ($action === 'update' && !empty($user->rights->dolizsynch->shift->write)) {
-	if ($object->fetch($id) > 0) {
-		$object->fk_user = GETPOSTINT('fk_user');
-		$object->fk_type = GETPOSTINT('fk_type');
-		$object->halfday = in_array($partialMode, array(1, 2, 3), true) ? $partialMode : 0;
-		$object->description = trim(GETPOST('description', 'restricthtml'));
-
-		if ($partialMode === 1) {
-			$object->date_start = $getDateWithTime('date_start', $object->date_start);
-			$object->date_end = $getDateWithTime('date_end', $object->date_end);
-			$object->minutes_total = 0;
-		} elseif ($partialMode === 2) {
-			$object->date_start = buildTimestampFromPost('date_start', GETPOSTINT('date_starthour'), GETPOSTINT('date_startmin'));
-			$object->date_end = buildTimestampFromPost('date_end', GETPOSTINT('date_endhour'), GETPOSTINT('date_endmin'));
-			$object->minutes_total = 0;
-		} elseif ($partialMode === 3) {
-			$object->date_start = buildTimestampFromPost('date_start', $dayChangeHour, 0);
-			$minutesVal = max(0, GETPOSTINT('minutes_total'));
-			$object->minutes_total = $minutesVal;
-			$object->date_end = $object->date_start ? ($object->date_start + ($minutesVal * 60)) : 0;
-		} else {
-			$object->date_start = $getDateWithTime('date_start', $object->date_start);
-			$object->date_end = $getDateWithTime('date_end', $object->date_end);
-			$object->minutes_total = 0;
-		}
-
-		if ($object->date_end && $object->date_start && $object->date_end < $object->date_start) {
-			setEventMessages($langs->trans("ErrorEndDateBeforeStartDate"), null, 'errors');
-			$action = 'edit';
-		} elseif (
-			in_array($partialMode, array(1, 2, 3), true)
-			&& $object->date_end && $object->date_start
-			&& dol_print_date($object->date_start, '%Y-%m-%d') !== dol_print_date($object->date_end, '%Y-%m-%d')
-		) {
-			setEventMessages($langs->trans("ErrorPartialLeaveSameDay"), null, 'errors');
-			$action = 'edit';
-		} else {
-			$res = $object->update($user);
-			if ($res > 0) {
-				setEventMessages($langs->trans("RecordSaved"), null, 'mesgs');
-				$action = '';
-			} else {
-				setEventMessages($object->error ? $object->error : $langs->trans("Error"), $object->errors, 'errors');
-				$action = 'edit';
+			if ($creating) {
+				header('Location: ' . dol_buildpath('/kreaflow/leaves/card.php', 1) . '?id=' . $object->id);
+				exit;
 			}
+			setEventMessages($langs->trans("RecordSaved"), null, 'mesgs');
+			$action = '';
+		} else {
+			setEventMessages($object->error ? $object->error : $langs->trans("Error"), $object->errors, 'errors');
 		}
 	}
 } elseif ($action === 'confirm_delete' && $confirm === 'yes' && !empty($user->rights->dolizsynch->shift->write)) {
@@ -293,6 +194,11 @@ if (!empty($object->id) && $upload_dir) {
 // View / Edit / Create
 // -----------------------------------------------------------------------------
 
+$targetWeekIso = $object->date_start
+	? dol_print_date($object->date_start, '%Y-%m-%d', 'tzserver')
+	: dol_print_date(dol_now('tzuser'), '%Y-%m-%d');
+$scheduleLinkUrl = dol_buildpath('/kreaflow/schedule/schedule_employees.php', 1) . '?week=' . urlencode($targetWeekIso);
+
 $typeOptions = $object->getTypes(1);
 
 $displayref = $object->id ? (!empty($object->ref) ? $object->ref : 'LV' . (int) $object->id) : '';
@@ -303,8 +209,16 @@ $linkback = '<a href="' . dol_buildpath('/kreaflow/leaves/list.php', 1) . '">' .
 
 print load_fiche_titre($title, $linkback, 'holiday');
 
+$showCreate = !$id && $canEdit;
+$showEdit = $action === 'edit' && $id > 0 && $canEdit;
+$startInput = $object->date_start ?: ($periodError ? -1 : dol_now());
+$endInput = $object->date_end ?: ($periodError ? -1 : $startInput);
+if (!$periodError && $object->date_end && $partialModeCurrent <= 1) {
+	$endInput = kreaflow_leave_card_last_day($object->date_start, $object->date_end, $dayChangeHour);
+}
+
 // CREATE
-if ($action === 'create' || (!$id && $canEdit)) {
+if ($showCreate) {
 	print '<form method="POST" action="' . $_SERVER["PHP_SELF"] . '">';
 	print '<input type="hidden" name="token" value="' . newToken() . '">';
 	print '<input type="hidden" name="action" value="add">';
@@ -326,31 +240,23 @@ if ($action === 'create' || (!$id && $canEdit)) {
 		2 => $langs->trans("PeriodTime"),
 		3 => $langs->trans("DurationMinutes"),
 	);
-	$partialSelectVal = GETPOSTISSET('halfday') ? $partialMode : $partialModeCurrent;
-	print '<input type="hidden" name="halfday" id="halfday_select" value="' . (int)$partialSelectVal . '">';
+	$partialSelectVal = GETPOSTISSET('halfday') && isset($halfOpts[$partialMode]) ? $partialMode : $partialModeCurrent;
 	foreach ($halfOpts as $key => $label) {
 		$checked = ($key == $partialSelectVal) ? ' checked' : '';
 		print '<label style="margin-right: 15px; cursor: pointer;">';
-		print '<input type="radio" name="halfday_radio" value="' . (int)$key . '" class="halfday_radio"' . $checked . ' style="margin-right: 5px;">';
+		print '<input type="radio" name="halfday" value="' . (int)$key . '" class="halfday_radio"' . $checked . ' style="margin-right: 5px;">';
 		print dol_escape_htmltag($label);
 		print '</label>';
 	}
 	print '</td></tr>';
 
-	print '<tr id="row_fullday_period"><td class="titlefieldcreate">' . $langs->trans("DateStartEnd") . '</td><td>';
-	print $form->selectDate($object->date_start ?: dol_now(), 'date_start', 0, 0, 0, 'formstart', 1);
-	print ' &nbsp; ' . $form->selectDate($object->date_end ?: dol_now(), 'date_end', 0, 0, 0, 'formend', 1);
-	print '</td></tr>';
-
-	print '<tr id="row_period_date" style="display:none;"><td class="titlefieldcreate">' . $langs->trans("Date") . '</td><td>';
-	print $form->selectDate($object->date_start ?: dol_now(), 'date_start', 0, 0, 0, 'formstart', 1);
-	print '</td></tr>';
+	print kreaflow_leave_card_date_rows($form, $langs, $startInput, $endInput, 'titlefieldcreate');
 
 	print '<tr id="row_period_times" style="display:none;"><td class="titlefieldcreate">' . $langs->trans("PeriodTime") . '</td><td>';
-	$startHour = dol_print_date($object->date_start ?: dol_now(), '%H');
-	$startMin = dol_print_date($object->date_start ?: dol_now(), '%M');
-	$endHour = dol_print_date($object->date_end ?: dol_now(), '%H');
-	$endMin = dol_print_date($object->date_end ?: dol_now(), '%M');
+	$startHour = dol_print_date($object->date_start ?: dol_now(), '%H', 'tzserver');
+	$startMin = dol_print_date($object->date_start ?: dol_now(), '%M', 'tzserver');
+	$endHour = dol_print_date($object->date_end ?: dol_now(), '%H', 'tzserver');
+	$endMin = dol_print_date($object->date_end ?: dol_now(), '%M', 'tzserver');
 
 	print '<span class="opacitymedium">' . $langs->trans("Start") . ':</span> ';
 	print '<select class="flat valignmiddle maxwidth50" id="date_starthour" name="date_starthour">';
@@ -383,16 +289,12 @@ if ($action === 'create' || (!$id && $canEdit)) {
 	print '</select>';
 	print '</td></tr>';
 
-	print '<tr id="row_minutes_date" style="display:none;"><td class="titlefieldcreate">' . $langs->trans("Date") . '</td><td>';
-	print $form->selectDate($object->date_start ?: dol_now(), 'date_start', 0, 0, 0, 'formstart', 1);
-	print '</td></tr>';
-
-	print '<tr id="row_minutes"><td class="titlefieldcreate">' . $langs->trans("DurationMinutes") . '</td><td>';
-	print '<div style="display: inline-flex; align-items: center; gap: 3px;">';
+	print '<tr id="row_minutes" style="display:none;"><td class="titlefieldcreate">' . $langs->trans("DurationMinutes") . '</td><td>';
+	print '<div style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px;">';
 	print '<button type="button" id="minutes_decrease" class="button buttongen" style="padding: 2px 6px; font-size: 12px; min-width: auto;">−</button>';
-	print '<input type="number" name="minutes_total" id="minutes_total" value="' . (int) $object->minutes_total . '" class="maxwidth100" min="0" step="15" style="text-align: center;">';
+	print '<input type="number" name="minutes_total" id="minutes_total" value="' . (int) $object->minutes_total . '" class="maxwidth100" min="0" step="15" style="width: 5em; text-align: center;">';
 	print '<button type="button" id="minutes_increase" class="button buttongen" style="padding: 2px 6px; font-size: 12px; min-width: auto;">+</button>';
-	print '<span class="opacitymedium" style="margin-left: 5px;">' . $langs->trans("minutes") . '</span>';
+	print '<span class="opacitymedium" style="margin-left: 5px;">' . $langs->trans("Minutes") . '</span>';
 	print '</div>';
 	print '</td></tr>';
 
@@ -411,11 +313,10 @@ if ($action === 'create' || (!$id && $canEdit)) {
 	print '</form>';
 }
 // EDIT
-elseif ($action === 'edit' && $id && $object->id && $canEdit) {
+elseif ($showEdit) {
 	$head = array();
 	$head[] = array('#', $langs->trans("Card"), 'card');
 	dol_fiche_head($head, 'card', $langs->trans("ShiftPlannerLeavetitle"), -1, 'holiday');
-	injectHolidayIconLink($scheduleLinkUrl);
 	injectHolidayIconLink($scheduleLinkUrl);
 
 	print '<form method="POST" action="' . $_SERVER["PHP_SELF"] . '">';
@@ -440,31 +341,23 @@ elseif ($action === 'edit' && $id && $object->id && $canEdit) {
 		2 => $langs->trans("PeriodTime"),
 		3 => $langs->trans("DurationMinutes"),
 	);
-	$partialSelectVal = GETPOSTISSET('halfday') ? $partialMode : $partialModeCurrent;
-	print '<input type="hidden" name="halfday" id="halfday_select" value="' . (int)$partialSelectVal . '">';
+	$partialSelectVal = GETPOSTISSET('halfday') && isset($halfOpts[$partialMode]) ? $partialMode : $partialModeCurrent;
 	foreach ($halfOpts as $key => $label) {
 		$checked = ($key == $partialSelectVal) ? ' checked' : '';
 		print '<label style="margin-right: 15px; cursor: pointer;">';
-		print '<input type="radio" name="halfday_radio" value="' . (int)$key . '" class="halfday_radio"' . $checked . ' style="margin-right: 5px;">';
+		print '<input type="radio" name="halfday" value="' . (int)$key . '" class="halfday_radio"' . $checked . ' style="margin-right: 5px;">';
 		print dol_escape_htmltag($label);
 		print '</label>';
 	}
 	print '</td></tr>';
 
-	print '<tr id="row_fullday_period"><td class="titlefield">' . $langs->trans("DateStartEnd") . '</td><td>';
-	print $form->selectDate($object->date_start, 'date_start', 0, 0, 0, '', 1);
-	print ' &nbsp; ' . $form->selectDate($object->date_end, 'date_end', 0, 0, 0, '', 1);
-	print '</td></tr>';
-
-	print '<tr id="row_period_date" style="display:none;"><td class="titlefield">' . $langs->trans("Date") . '</td><td>';
-	print $form->selectDate($object->date_start, 'date_start', 0, 0, 0, '', 1);
-	print '</td></tr>';
+	print kreaflow_leave_card_date_rows($form, $langs, $startInput, $endInput, 'titlefield');
 
 	print '<tr id="row_period_times" style="display:none;"><td class="titlefield">' . $langs->trans("PeriodTime") . '</td><td>';
-	$startHour = dol_print_date($object->date_start, '%H');
-	$startMin = dol_print_date($object->date_start, '%M');
-	$endHour = dol_print_date($object->date_end, '%H');
-	$endMin = dol_print_date($object->date_end, '%M');
+	$startHour = dol_print_date($object->date_start, '%H', 'tzserver');
+	$startMin = dol_print_date($object->date_start, '%M', 'tzserver');
+	$endHour = dol_print_date($object->date_end, '%H', 'tzserver');
+	$endMin = dol_print_date($object->date_end, '%M', 'tzserver');
 
 	print '<span class="opacitymedium">' . $langs->trans("Start") . ':</span> ';
 	print '<select class="flat valignmiddle maxwidth50" id="date_starthour" name="date_starthour">';
@@ -497,16 +390,12 @@ elseif ($action === 'edit' && $id && $object->id && $canEdit) {
 	print '</select>';
 	print '</td></tr>';
 
-	print '<tr id="row_minutes_date" style="display:none;"><td class="titlefield">' . $langs->trans("Date") . '</td><td>';
-	print $form->selectDate($object->date_start, 'date_start', 0, 0, 0, '', 1);
-	print '</td></tr>';
-
-	print '<tr id="row_minutes"><td class="titlefield">' . $langs->trans("DurationMinutes") . '</td><td>';
-	print '<div style="display: inline-flex; align-items: center; gap: 3px;">';
+	print '<tr id="row_minutes" style="display:none;"><td class="titlefield">' . $langs->trans("DurationMinutes") . '</td><td>';
+	print '<div style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px;">';
 	print '<button type="button" id="minutes_decrease" class="button buttongen" style="padding: 2px 6px; font-size: 12px; min-width: auto;">−</button>';
-	print '<input type="number" name="minutes_total" id="minutes_total" value="' . (int) $object->minutes_total . '" class="maxwidth100" min="0" step="15" style="text-align: center;">';
+	print '<input type="number" name="minutes_total" id="minutes_total" value="' . (int) $object->minutes_total . '" class="maxwidth100" min="0" step="15" style="width: 5em; text-align: center;">';
 	print '<button type="button" id="minutes_increase" class="button buttongen" style="padding: 2px 6px; font-size: 12px; min-width: auto;">+</button>';
-	print '<span class="opacitymedium" style="margin-left: 5px;">' . $langs->trans("minutes") . '</span>';
+	print '<span class="opacitymedium" style="margin-left: 5px;">' . $langs->trans("Minutes") . '</span>';
 	print '</div>';
 	print '</td></tr>';
 
@@ -580,29 +469,19 @@ elseif ($id) {
 	}
 
 	if ($mode === 0) {
-		// Full day: show only dates. Adjust end date by day change hour (if set) and treat end as inclusive.
-		$endDisplayTs = $object->date_end;
-		$dayChangeSeconds = max(0, (int) $dayChangeHour) * 3600;
-		if ($endDisplayTs) {
-			// Treat as inclusive end-of-day and shift by configured change hour
-			$endDisplayTs -= 1;
-			if ($dayChangeSeconds) {
-				$endDisplayTs -= $dayChangeSeconds;
-			}
-		}
-		print '<tr><td class="titlefield">' . $langs->trans("DateStart") . '</td><td>' . dol_print_date($object->date_start, 'day') . '</td></tr>';
-		print '<tr><td class="titlefield">' . $langs->trans("DateEnd") . '</td><td>' . dol_print_date($endDisplayTs, 'day') . '</td></tr>';
+		print '<tr><td class="titlefield">' . $langs->trans("DateStart") . '</td><td>' . dol_print_date($object->date_start, 'day', 'tzserver') . '</td></tr>';
+		print '<tr><td class="titlefield">' . $langs->trans("DateEnd") . '</td><td>' . dol_print_date($endInput, 'day', 'tzserver') . '</td></tr>';
 		print '<tr><td class="titlefield">' . $langs->trans("PartialDay") . '</td><td>' . $langs->trans("FullDay") . '</td></tr>';
 	} elseif ($mode === 1) {
-		print '<tr><td class="titlefield">' . $langs->trans("Date") . '</td><td>' . dol_print_date($object->date_start, 'day') . '</td></tr>';
+		print '<tr><td class="titlefield">' . $langs->trans("Date") . '</td><td>' . dol_print_date($object->date_start, 'day', 'tzserver') . '</td></tr>';
 		print '<tr><td class="titlefield">' . $langs->trans("PartialDay") . '</td><td>' . $langs->trans("HalfDay") . '</td></tr>';
-		print '<tr><td class="titlefield">' . $langs->trans("DateEnd") . '</td><td>' . dol_print_date($object->date_end, 'day') . '</td></tr>';
+		print '<tr><td class="titlefield">' . $langs->trans("DateEnd") . '</td><td>' . dol_print_date($endInput, 'day', 'tzserver') . '</td></tr>';
 	} elseif ($mode === 2) {
-		print '<tr><td class="titlefield">' . $langs->trans("Date") . '</td><td>' . dol_print_date($object->date_start, 'day') . '</td></tr>';
+		print '<tr><td class="titlefield">' . $langs->trans("Date") . '</td><td>' . dol_print_date($object->date_start, 'day', 'tzserver') . '</td></tr>';
 		print '<tr><td class="titlefield">' . $langs->trans("PartialDay") . '</td><td>' . $langs->trans("PeriodTime") . '</td></tr>';
-		print '<tr><td class="titlefield">' . $langs->trans("PeriodTime") . '</td><td>' . dol_print_date($object->date_start, 'hour') . ' - ' . dol_print_date($object->date_end, 'hour') . '</td></tr>';
+		print '<tr><td class="titlefield">' . $langs->trans("PeriodTime") . '</td><td>' . dol_print_date($object->date_start, 'hour', 'tzserver') . ' - ' . dol_print_date($object->date_end, 'hour', 'tzserver') . '</td></tr>';
 	} elseif ($mode === 3) {
-		print '<tr><td class="titlefield">' . $langs->trans("Date") . '</td><td>' . dol_print_date($object->date_start, 'day') . '</td></tr>';
+		print '<tr><td class="titlefield">' . $langs->trans("Date") . '</td><td>' . dol_print_date($object->date_start, 'day', 'tzserver') . '</td></tr>';
 		print '<tr><td class="titlefield">' . $langs->trans("PartialDay") . '</td><td>' . $langs->trans("DurationMinutes") . '</td></tr>';
 		print '<tr><td class="titlefield">' . $langs->trans("DurationMinutes") . '</td><td>' . $minutesDisplay . '</td></tr>';
 	}
@@ -659,85 +538,17 @@ if ($action === 'delete' && $id && $canEdit) {
 	print $formconfirm;
 }
 
-// ... (Rest of JS Code is fine) ...
-if (($action === 'create' || $action === 'edit') && $canEdit) {
-	print '<script type="text/javascript">
+if ($showCreate || $showEdit) {
+	print '<script type="text/javascript" nonce="' . getNonce() . '">
     jQuery(document).ready(function($) {
         function togglePartial() {
-            var halfSelect = document.getElementById("halfday_select");
-            var mode = halfSelect ? parseInt(halfSelect.value, 10) : 0;
-
-            var fullDayPeriodRow = document.getElementById("row_fullday_period");
-            var periodDateRow = document.getElementById("row_period_date");
-            var periodTimesRow = document.getElementById("row_period_times");
-            var minutesDateRow = document.getElementById("row_minutes_date");
-            var minutesRow = document.getElementById("row_minutes");
-            var minutesInput = document.getElementById("minutes_total");
-
-            if (mode === 0) {
-                if (fullDayPeriodRow) fullDayPeriodRow.style.display = "";
-                if (periodDateRow) periodDateRow.style.display = "none";
-                if (periodTimesRow) periodTimesRow.style.display = "none";
-                if (minutesDateRow) minutesDateRow.style.display = "none";
-                if (minutesRow) minutesRow.style.display = "none";
-                if (minutesInput) minutesInput.value = "0";
-            } else if (mode === 1) {
-                if (fullDayPeriodRow) fullDayPeriodRow.style.display = "";
-                if (periodDateRow) periodDateRow.style.display = "none";
-                if (periodTimesRow) periodTimesRow.style.display = "none";
-                if (minutesDateRow) minutesDateRow.style.display = "none";
-                if (minutesRow) minutesRow.style.display = "none";
-                if (minutesInput) minutesInput.value = "0";
-            } else if (mode === 2) {
-                if (fullDayPeriodRow) fullDayPeriodRow.style.display = "none";
-                if (periodDateRow) periodDateRow.style.display = "";
-                if (periodTimesRow) periodTimesRow.style.display = "";
-                if (minutesDateRow) minutesDateRow.style.display = "none";
-                if (minutesRow) minutesRow.style.display = "none";
-                if (minutesInput) minutesInput.value = "0";
-            } else if (mode === 3) {
-                if (fullDayPeriodRow) fullDayPeriodRow.style.display = "none";
-                if (periodDateRow) periodDateRow.style.display = "none";
-                if (periodTimesRow) periodTimesRow.style.display = "none";
-                if (minutesDateRow) minutesDateRow.style.display = "";
-                if (minutesRow) minutesRow.style.display = "";
-            }
-
-            if (mode === 2) {
-                syncEndDateToStart();
-            }
+            var mode = Number($(".halfday_radio:checked").val());
+            $("#row_date_end").toggle(mode === 0).find(":input").prop("disabled", mode !== 0);
+            $("#row_period_times").toggle(mode === 2).find(":input").prop("disabled", mode !== 2);
+            $("#row_minutes").toggle(mode === 3).find(":input").prop("disabled", mode !== 3);
         }
 
-        function syncEndDateToStart() {
-            var halfSelect = document.getElementById("halfday_select");
-            if (!halfSelect) return;
-            var mode = parseInt(halfSelect.value, 10);
-
-            if (mode === 2) {
-                var startDay = document.querySelector(\'select[name="date_startday"]\');
-                var startMonth = document.querySelector(\'select[name="date_startmonth"]\');
-                var startYear = document.querySelector(\'select[name="date_startyear"]\');
-                var endDay = document.querySelector(\'select[name="date_endday"]\');
-                var endMonth = document.querySelector(\'select[name="date_endmonth"]\');
-                var endYear = document.querySelector(\'select[name="date_endyear"]\');
-
-                if (startDay && endDay && startMonth && endMonth && startYear && endYear) {
-                    endDay.value = startDay.value;
-                    endMonth.value = startMonth.value;
-                    endYear.value = startYear.value;
-                }
-            }
-        }
-
-        $(".halfday_radio").on("change", function() {
-            var newValue = $(this).val();
-            $("#halfday_select").val(newValue);
-            togglePartial();
-        });
-
-        [\'select[name="date_startday"]\', \'select[name="date_startmonth"]\', \'select[name="date_startyear"]\'].forEach(function(selector) {
-            $(selector).on("change", syncEndDateToStart);
-        });
+        $(".halfday_radio").on("change", togglePartial);
 
         $("#minutes_increase").on("click", function() {
             var input = $("#minutes_total");
@@ -755,9 +566,7 @@ if (($action === 'create' || $action === 'edit') && $canEdit) {
             input.val(newVal);
         });
 
-        setTimeout(function() {
-            togglePartial();
-        }, 100);
+        togglePartial();
     });
     </script>';
 }
