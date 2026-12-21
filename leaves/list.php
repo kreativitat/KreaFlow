@@ -22,11 +22,11 @@ require_once DOL_DOCUMENT_ROOT . '/core/class/html.form.class.php';
 require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
 require_once DOL_DOCUMENT_ROOT . '/user/class/user.class.php';
 require_once __DIR__ . '/../class/zsleaves.class.php';
-require_once __DIR__ . '/../lib/shiftplanner.lib.php';
+require_once __DIR__ . '/../lib/leave_list.lib.php';
 
 global $db, $langs, $user, $conf, $hookmanager;
 
-$langs->loadLangs(array('users', 'other', 'holiday', 'main'));
+$langs->loadLangs(array('users', 'other', 'holiday', 'main', 'hrm', 'dolizsynch@kreaflow', 'leave_list@kreaflow'));
 
 if (empty($conf->dolizsynch->enabled)) {
 	accessforbidden();
@@ -135,12 +135,11 @@ if (!empty($search_day_end) && !empty($search_month_end) && !empty($search_year_
 	$search_end_ts = dol_mktime(23, 59, 59, $search_month_end, $search_day_end, $search_year_end);
 }
 
-$title = $langs->trans('Férias licenças e faltas');
+$title = $langs->trans('KreaFlowLeaveList');
 $help_url = '';
 
-llxHeader('', $title, $help_url, '', 0, 0, '', '', '', 'bodyforlist mod-holiday page-list');
-
-$dayChangeHourDefault = shiftplanner_get_day_change_hour();
+$styles = '/kreaflow/css/leave_list.css?v=' . filemtime(__DIR__ . '/../css/leave_list.css');
+llxHeader('', $title, $help_url, '', 0, 0, '', array($styles), '', 'bodyforlist mod-holiday page-list');
 
 $sql = "SELECT";
 $sql .= " l.rowid,";
@@ -192,7 +191,9 @@ if (!getDolGlobalInt('MAIN_DISABLE_FULL_SCANLIST')) {
 	}
 }
 
-$sql .= $db->order($sortfield, $sortorder);
+// Break ties consistently when several employees start leave on the same day.
+$orderFields = in_array('l.rowid', explode(',', $sortfield), true) ? $sortfield : $sortfield . ',l.rowid';
+$sql .= $db->order($orderFields, $sortorder);
 if ($limit) {
 	$sql .= $db->plimit($limit + 1, $offset);
 }
@@ -241,13 +242,13 @@ print '<input type="hidden" name="mode" value="' . dol_escape_htmltag($mode) . '
 
 print_barre_liste($title, $page, $_SERVER["PHP_SELF"], $param, $sortfield, $sortorder, $massactionbutton, $num, $nbtotalofrecords, 'title_hrm', 0, $newcardbutton, '', $limit, 0, 0, 1);
 
-print '<div class="div-table-responsive">';
+print '<div class="div-table-responsive kf-leave-list">';
 print '<table class="tagtable nobottomiftotal liste">';
 
 // Filters
 print '<tr class="liste_titre_filter">';
 print '<td class="liste_titre">';
-print '<input class="flat maxwidth50" type="text" name="search_all" placeholder="' . dol_escape_htmltag($langs->trans("Search")) . '" value="' . dol_escape_htmltag($search_all) . '">';
+print '<input class="flat maxwidth75" type="text" name="search_all" aria-label="' . dol_escape_htmltag($langs->trans("Search")) . '" placeholder="' . dol_escape_htmltag($langs->trans("Search")) . '" value="' . dol_escape_htmltag($search_all) . '">';
 print '</td>';
 
 print '<td class="liste_titre left">';
@@ -266,36 +267,46 @@ print '</td>';
 print '<td class="liste_titre center nowraponall">';
 print $form->selectDate($search_end_ts ?: '', 'search_cxdate_dtend', 0, 0, 1, '', 1, 0, 0, '', '', '', '', 1, '', $langs->trans("To"));
 print '</td>';
-print '<td class="liste_titre">&nbsp;</td>';
-print '<td class="liste_titre">&nbsp;</td>';
+print '<td class="liste_titre kf-spacer">&nbsp;</td>';
+print '<td class="liste_titre kf-spacer">&nbsp;</td>';
 
-print '<td class="liste_titre">&nbsp;</td>';
-print '<td class="liste_titre">&nbsp;</td>';
+print '<td class="liste_titre kf-spacer">&nbsp;</td>';
+print '<td class="liste_titre kf-spacer">&nbsp;</td>';
 print '<td class="liste_titre center">';
 $searchpicto = $form->showFilterButtons();
 print $searchpicto;
 print '</td>';
 print '</tr>' . "\n";
 
-// Titles
+// Keep the sortable headers and narrow-screen labels in sync.
+$columns = array(
+	'Ref' => array('l.rowid', ''),
+	'Employee' => array('u.lastname', ''),
+	'Type' => array('t.label', ''),
+	'DateStart' => array('l.date_start', 'center '),
+	'DateEnd' => array('l.date_end', 'center '),
+	'Days' => array('', 'right '),
+	'KreaFlowLeaveWorkingDays' => array('', 'right '),
+	'KreaFlowLeaveMode' => array('l.halfday', 'center '),
+	'Minutes' => array('l.minutes_total', 'right '),
+	'Description' => array('', ''),
+);
 print '<tr class="liste_titre">';
-print_liste_field_titre($langs->trans("Ref"), $_SERVER["PHP_SELF"], "l.rowid", "", $param, '', $sortfield, $sortorder);
-print_liste_field_titre($langs->trans("Employee"), $_SERVER["PHP_SELF"], "u.lastname", "", $param, '', $sortfield, $sortorder);
-print_liste_field_titre($langs->trans("Type"), $_SERVER["PHP_SELF"], "t.label", "", $param, '', $sortfield, $sortorder);
-print_liste_field_titre($langs->trans("DateStart"), $_SERVER["PHP_SELF"], "l.date_start", "", $param, '', $sortfield, $sortorder, 'center ');
-print_liste_field_titre($langs->trans("DateEnd"), $_SERVER["PHP_SELF"], "l.date_end", "", $param, '', $sortfield, $sortorder, 'center ');
-print_liste_field_titre($langs->trans("NbDays"), $_SERVER["PHP_SELF"], "", "", $param, '', $sortfield, $sortorder, 'right ');
-print_liste_field_titre($langs->trans("WorkingDays"), $_SERVER["PHP_SELF"], "", "", $param, '', $sortfield, $sortorder, 'right ');
-print_liste_field_titre($langs->trans("HalfDay"), $_SERVER["PHP_SELF"], "l.halfday", "", $param, '', $sortfield, $sortorder, 'center ');
-print_liste_field_titre($langs->trans("Minutes"), $_SERVER["PHP_SELF"], "l.minutes_total", "", $param, '', $sortfield, $sortorder, 'right ');
-print_liste_field_titre($langs->trans("Description"), $_SERVER["PHP_SELF"], "", "", $param, '', $sortfield, $sortorder);
+$labels = array();
+foreach ($columns as $key => list($field, $align)) {
+	$labels[$key] = dol_escape_htmltag($langs->trans($key));
+	print_liste_field_titre($key, $_SERVER["PHP_SELF"], $field, "", $param, '', $sortfield, $sortorder, $align);
+}
 print '</tr>' . "\n";
 
+$modeLabels = array('FullDay', 'HalfDay', 'KreaFlowLeavePeriod', 'DurationMinutes');
+$visibleRows = $limit > 0 ? min($num, $limit) : $num;
+$completeTotals = true;
 $i = 0;
 $totalminutes = 0;
 $totalDays = 0;
 $totalWorkingDays = 0;
-while ($i < $num) {
+while ($i < $visibleRows) {
 	$obj = $db->fetch_object($resql);
 	if (!$obj) {
 		break;
@@ -304,9 +315,9 @@ while ($i < $num) {
 	$leaveLink = dol_buildpath('/kreaflow/leaves/card.php', 1) . '?id=' . ((int) $obj->rowid);
 
 	print '<tr class="oddeven">';
-	print '<td class="nowrap"><a href="' . $leaveLink . '">LV' . (int) $obj->rowid . '</a></td>';
+	print '<td class="nowrap" data-label="' . $labels['Ref'] . '"><a href="' . $leaveLink . '">LV' . (int) $obj->rowid . '</a></td>';
 
-	print '<td class="tdoverflowmax125">';
+	print '<td class="tdoverflowmax125" data-label="' . $labels['Employee'] . '">';
 	$usertmp = new User($db);
 	if ($obj->fk_user && $usertmp->fetch($obj->fk_user) > 0) {
 		print $usertmp->getNomUrl(-1, 'leave');
@@ -316,73 +327,39 @@ while ($i < $num) {
 	print '</td>';
 
 	$labelType = $obj->type_label ?: $obj->fk_type;
-	print '<td class="tdoverflowmax100" title="' . dol_escape_htmltag($labelType) . '">' . dol_escape_htmltag($labelType) . '</td>';
+	print '<td class="tdoverflowmax100" data-label="' . $labels['Type'] . '" title="' . dol_escape_htmltag($labelType) . '">' . dol_escape_htmltag($labelType) . '</td>';
 
-	$startTs = $db->jdate($obj->date_start);
-	$endTs = $db->jdate($obj->date_end);
-	$rowDayChange = isset($obj->day_change_hour) && $obj->day_change_hour !== null ? (int) $obj->day_change_hour : $dayChangeHourDefault;
-	$startRef = $startTs ? shiftplanner_operational_boundary_for_timestamp($startTs, $rowDayChange) : 0;
-	$endRef = $endTs ? shiftplanner_operational_boundary_for_timestamp($endTs - 1, $rowDayChange) : 0; // end is exclusive
-
-	print '<td class="center">' . ($startRef ? dol_print_date($startRef, 'day') : '') . '</td>';
-	print '<td class="center">' . ($endRef ? dol_print_date($endRef, 'day') : '') . '</td>';
-	$daysCount = 0.0;
-	$workingDaysCount = 0.0;
-	if ($startRef && $endRef) {
-		$daysCount = floor(($endRef - $startRef) / 86400) + 1;
-		$workingDaysCount = num_open_day($startRef, $endRef, 0, 1, $obj->halfday);
+	$period = kreaflow_leave_list_period($obj, $dayMinutesBase);
+	if ($period) {
+		$totalDays += $period['days'];
+		$totalWorkingDays += $period['working'];
+	} else {
+		$completeTotals = false;
 	}
-
-	// Adjust for partial leaves: prefer explicit minutes_total when present, otherwise use half-day flag
-	if ((int) $obj->halfday === 3 && !empty($obj->minutes_total)) {
-		$partialFraction = min(1, $obj->minutes_total / $dayMinutesBase); // fraction of a day based on configured shift length
-		if ($partialFraction > 0) {
-			$daysCount = $partialFraction;
-			$workingDaysCount = $partialFraction;
-		}
-	} elseif ((int) $obj->halfday === 2 && $startRef && $endRef) {
-		$minutes = max(0, (int) round(($endRef - $startRef) / 60));
-		$partialFraction = min(1, $minutes / $dayMinutesBase);
-		if ($partialFraction > 0) {
-			$daysCount = $partialFraction;
-			$workingDaysCount = $partialFraction;
-		}
-	} elseif ((int) $obj->halfday === 1 && $daysCount > 0) {
-		$daysCount = min($daysCount, 0.5);
-		$workingDaysCount = min($workingDaysCount, 0.5);
-	}
-
-	$daysCount = round($daysCount, 2);
-	$workingDaysCount = round($workingDaysCount, 2);
-
-	print '<td class="right">' . price($daysCount, 2, '', 1) . '</td>';
-	print '<td class="right">' . price($workingDaysCount, 2, '', 1) . '</td>';
-	$partialLabel = '';
-	if ((int) $obj->halfday === 0) $partialLabel = $langs->trans("FullDay");
-	elseif ((int) $obj->halfday === 1) $partialLabel = $langs->trans("PartialDay");
-	elseif ((int) $obj->halfday === 2) $partialLabel = $langs->trans("PeriodTime");
-	elseif ((int) $obj->halfday === 3) $partialLabel = $langs->trans("DurationMinutes");
-	print '<td class="center">' . dol_escape_htmltag($partialLabel) . '</td>';
-	print '<td class="right">' . price($obj->minutes_total, 0, '', 1) . '</td>';
-	print '<td>' . dol_escape_htmltag($obj->description) . '</td>';
+	print '<td class="center" data-label="' . $labels['DateStart'] . '">' . ($period ? dol_print_date($period['start'], 'day', 'gmt') : '—') . '</td>';
+	print '<td class="center" data-label="' . $labels['DateEnd'] . '">' . ($period ? dol_print_date($period['end'], 'day', 'gmt') : '—') . '</td>';
+	print '<td class="right" data-label="' . $labels['Days'] . '">' . ($period ? price($period['days'], 2, '', 1) : '—') . '</td>';
+	print '<td class="right" data-label="' . $labels['KreaFlowLeaveWorkingDays'] . '">' . ($period ? price($period['working'], 2, '', 1) : '—') . '</td>';
+	$modeKey = $modeLabels[(int) $obj->halfday] ?? '';
+	print '<td class="center" data-label="' . $labels['KreaFlowLeaveMode'] . '">' . ($modeKey ? dol_escape_htmltag($langs->trans($modeKey)) : '—') . '</td>';
+	print '<td class="right" data-label="' . $labels['Minutes'] . '">' . price($obj->minutes_total, 0, '', 1) . '</td>';
+	print '<td data-label="' . $labels['Description'] . '">' . dol_escape_htmltag($obj->description) . '</td>';
 	print '</tr>';
 
-	$totalDays += $daysCount;
-	$totalWorkingDays += $workingDaysCount;
 	$totalminutes += (int) $obj->minutes_total;
 	$i++;
 }
 
 if ($num == 0) {
-	print '<tr><td colspan="8"><span class="opacitymedium">' . $langs->trans("NoRecordFound") . '</span></td></tr>';
+	print '<tr><td colspan="' . count($columns) . '"><span class="opacitymedium">' . $langs->trans("NoRecordFound") . '</span></td></tr>';
 } else {
 	print '<tr class="total">';
 	print '<td colspan="5" class="right">' . $langs->trans("Total") . '</td>';
-	print '<td class="right">' . price(round($totalDays, 2), 2, '', 1) . '</td>';
-	print '<td class="right">' . price(round($totalWorkingDays, 2), 2, '', 1) . '</td>';
-	print '<td class="center">&nbsp;</td>';
-	print '<td class="right">' . price($totalminutes, 0, '', 1) . '</td>';
-	print '<td></td>';
+	print '<td class="right" data-label="' . $labels['Days'] . '">' . ($completeTotals ? price(round($totalDays, 2), 2, '', 1) : '—') . '</td>';
+	print '<td class="right" data-label="' . $labels['KreaFlowLeaveWorkingDays'] . '">' . ($completeTotals ? price(round($totalWorkingDays, 2), 2, '', 1) : '—') . '</td>';
+	print '<td class="center kf-spacer">&nbsp;</td>';
+	print '<td class="right" data-label="' . $labels['Minutes'] . '">' . price($totalminutes, 0, '', 1) . '</td>';
+	print '<td class="kf-spacer"></td>';
 	print '</tr>';
 }
 
@@ -390,11 +367,6 @@ print '</table>';
 print '</div>';
 print '</form>';
 
-if ($nbtotalofrecords > $limit || $page > 0) {
-	print '<div class="center paginate">';
-	print $form->showpages($_SERVER["PHP_SELF"], $page, $nbtotalofrecords, $limit, $param);
-	print '</div>';
-}
-
+$db->free($resql);
 llxFooter();
 $db->close();
