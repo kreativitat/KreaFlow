@@ -62,4 +62,34 @@ checkVacation(strpos($html,'id="vacation-month-1"')!==false && strpos($html,'id=
 $selectedMonth=2;
 ob_start(); require __DIR__.'/../tpl/vacation_report.tpl.php'; $html=ob_get_clean();
 checkVacation(strpos($html,'id="vacation-summary"')!==false && strpos($html,'id="vacation-month-1"')===false,'Annual summary survives empty selected month');
+
+$types = array((object) array('rowid'=>12,'code'=>'OTHER','label'=>'Feriado'),
+    (object) array('rowid'=>13,'code'=>'LOCAL','label'=>'Férias'));
+checkVacation(KreaFlowVacationReport::vacationTypeIds($types) === array(13), 'Accented vacation label excludes public holidays');
+$types[] = (object) array('rowid'=>14,'code'=>'CP','label'=>'Paid leave');
+checkVacation(KreaFlowVacationReport::vacationTypeIds($types) === array(14), 'Configured codes take precedence');
+
+$long = $make('2025-12-24 03:00:00','2026-02-06 03:00:00');
+$short = $make('2025-12-29 03:00:00','2026-01-07 03:00:00');
+$other = $make('2026-10-12 03:00:00','2026-10-13 03:00:00');
+$long->rowid = 41;
+$short->rowid = 42;
+$other->rowid = 43;
+$report = $project(array($long, $short, $other));
+$staff = $report['employees'][823];
+checkVacation($staff['scheduled'] === 37 && $staff['months'][2] === 5, 'Cap overlapping days and retain other months');
+checkVacation(array_column($staff['overlapping_periods'], 'id') === array(41,42), 'Flag only references on overbooked dates');
+$selectedMonth = 0;
+ob_start(); require __DIR__.'/../tpl/vacation_report.tpl.php'; $html=ob_get_clean();
+checkVacation(strpos($html,'LV41') !== false && strpos($html,'LV42') !== false && strpos($html,'LV43') === false
+    && strpos($html,'05/02/2026') !== false && strpos($html,'06/01/2026') !== false, 'Show only affected periods clipped to this year');
+$fixed = $project(array($short));
+checkVacation($fixed['employees'][823]['scheduled'] === 6 && !$fixed['employees'][823]['overlapping_periods'],
+    'Removing one mistaken entry leaves the intended dates and no warning');
+$half = $make('2026-04-13 03:00:00','2026-04-14 03:00:00',1);
+$paired = $project(array($half, $half));
+// min(1, 0.5 + 0.5) can return either numeric type across PHP versions.
+$pairedTotal = $paired['employees'][823]['scheduled'];
+checkVacation(in_array($pairedTotal, array(1, 1.0), true) && !$paired['employees'][823]['overlapping_periods'],
+    'Two half days do not exceed one day');
 print "Vacation report regression checks passed\n";

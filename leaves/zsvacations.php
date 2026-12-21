@@ -22,58 +22,9 @@
  */
 
 require '../../../main.inc.php';
-require_once __DIR__ . '/../class/zsleaves.class.php';
-require_once __DIR__ . '/../lib/shiftplanner.lib.php';
+require_once __DIR__ . '/../class/KreaFlowMonthlyVacationReport.class.php';
 
 global $db, $conf, $langs, $user;
-
-if (!function_exists('dolizsynchCountWeekdays')) {
-	/**
-	 * Count number of weekdays (Mon-Fri) between two timestamps inclusive.
-	 *
-	 * @param int $startTs
-	 * @param int $endTs
-	 * @return int
-	 */
-	function dolizsynchCountWeekdays($startTs, $endTs)
-	{
-		$startTs = (int) $startTs;
-		$endTs = (int) $endTs;
-
-		if ($endTs < $startTs) {
-			return 0;
-		}
-
-		static $utcTimezone = null;
-		if ($utcTimezone === null) {
-			$utcTimezone = new DateTimeZone('UTC');
-		}
-
-		$startDate = new DateTime('@' . $startTs);
-		$startDate->setTimezone($utcTimezone);
-		$startDate->setTime(0, 0, 0);
-
-		$endDate = new DateTime('@' . $endTs);
-		$endDate->setTimezone($utcTimezone);
-		$endDate->setTime(0, 0, 0);
-
-		$diffDays = (int) $startDate->diff($endDate)->format('%a') + 1;
-		$fullWeeks = (int) floor($diffDays / 7);
-		$remainingDays = $diffDays % 7;
-
-		$weekdayCount = $fullWeeks * 5;
-		$startDow = (int) $startDate->format('N');
-
-		for ($i = 0; $i < $remainingDays; $i++) {
-			$weekday = (($startDow - 1 + $i) % 7) + 1;
-			if ($weekday <= 5) {
-				$weekdayCount++;
-			}
-		}
-
-		return $weekdayCount;
-	}
-}
 
 if (!function_exists('zsvacations_table_has_column')) {
 	function zsvacations_table_has_column(DoliDB $db, $table, $column)
@@ -165,7 +116,7 @@ if (!function_exists('zsvacations_encode_overrides')) {
 
 $langs->loadLangs(['main', 'errors', 'dolizsynch@kreaflow', 'vacation_monthly@kreaflow']);
 
-if (empty($user->rights->dolizsynch->shift->schedule_vacations_view)) {
+if (!KreaFlowVacationReport::canRead($conf, $user)) {
 	accessforbidden();
 }
 
@@ -267,177 +218,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'save_year_overrides') 
 	exit;
 }
 
-$todayYear = (int) date('Y');
+$todayYear = (int) (new DateTimeImmutable('now', new DateTimeZone('Europe/Lisbon')))->format('Y');
 $selectedYear = (int) GETPOST('year', 'int');
 if ($selectedYear <= 0) {
 	$selectedYear = $todayYear;
 }
 
-$leavesHelper = new ZSLeaves($db);
-$leaveTable = MAIN_DB_PREFIX . $leavesHelper->table_element;
-$leaveEntityFilter = "(l.entity IS NULL OR l.entity IN (0, " . ((int) $conf->entity) . "))";
-$allowedEmployees = array_values(array_map('intval', array_unique($leavesHelper->getEntityEmployeesForYear($selectedYear, $conf->entity, 2, 'u.firstname'))));
-$allowedEmployees = array_values(array_filter($allowedEmployees, function ($id) {
-	return $id > 0;
-}));
+if ($selectedYear < 2000 || $selectedYear > 2100) {
+	accessforbidden('Invalid year');
+}
+try {
+	$report = KreaFlowMonthlyVacationReport::loadAnnual($db, $conf, $user, $selectedYear);
+} catch (RuntimeException $error) {
+	dol_syslog('KreaFlow annual vacation report: ' . $error->getMessage(), LOG_ERR);
+	http_response_code(500);
+	setEventMessages($langs->trans('VacationMonthlyReadError'), null, 'errors');
+	$report = null;
+}
+$years = $report['years'] ?? array($selectedYear);
 
-$vacTypeIds = [];
-$allTypes = $leavesHelper->getTypes(1);
-$vacCodes = array('CP', 'VAC', 'VACATION', 'FERIAS', 'FERIA', 'FERIE');
-foreach ($allTypes as $typeId => $row) {
-	$codeUpper = strtoupper(trim((string) ($row['code'] ?? '')));
-	if ($codeUpper !== '' && in_array($codeUpper, $vacCodes, true)) {
-		$vacTypeIds[(int) $typeId] = (int) $typeId;
-	}
-}
-if (empty($vacTypeIds) && !empty($allTypes)) {
-	foreach ($allTypes as $typeId => $row) {
-		$label = trim((string) ($row['label'] ?? ''));
-		if ($label === '') {
-			continue;
-		}
-		$labelLower = dol_strtolower($label);
-		if (strpos($labelLower, 'fer') !== false || strpos($labelLower, 'vac') !== false) {
-			$vacTypeIds[(int) $typeId] = (int) $typeId;
-		}
-	}
-}
-if (empty($vacTypeIds)) {
-	$vacTypeIds = array(-1);
-}
-$vacTypeSql = implode(',', array_map('intval', $vacTypeIds));
-
-$dbType = strtolower((string) ($db->type ?? ''));
-$isPgsql = strpos($dbType, 'pgsql') !== false;
-$yearStartExpr = $isPgsql
-	? "EXTRACT(YEAR FROM l.date_start)"
-	: "YEAR(l.date_start)";
-$yearEndExpr = $isPgsql
-	? "EXTRACT(YEAR FROM l.date_end)"
-	: "YEAR(l.date_end)";
-$years = [];
-$sqlYears = "SELECT DISTINCT year_value FROM (";
-$sqlYears .= " SELECT " . $yearStartExpr . " AS year_value FROM " . $leaveTable . " l";
-$sqlYears .= " WHERE " . $leaveEntityFilter;
-$sqlYears .= " AND l.fk_type IN (" . $vacTypeSql . ")";
-$sqlYears .= " UNION ";
-$sqlYears .= " SELECT " . $yearEndExpr . " AS year_value FROM " . $leaveTable . " l";
-$sqlYears .= " WHERE " . $leaveEntityFilter;
-$sqlYears .= " AND l.fk_type IN (" . $vacTypeSql . ")";
-$sqlYears .= ") AS year_rows";
-$sqlYears .= " ORDER BY year_value DESC";
-$resYears = $db->query($sqlYears);
-if ($resYears) {
-	while ($objYear = $db->fetch_object($resYears)) {
-		if ($objYear && $objYear->year_value !== null) {
-			$years[] = (int) $objYear->year_value;
-		}
-	}
-	$db->free($resYears);
-}
-if (empty($years)) {
-	$years[] = $selectedYear;
-}
-$years[] = $todayYear;
-$years[] = $selectedYear;
-$years = array_values(array_unique(array_filter($years, function ($year) {
-	return (int) $year > 0;
-})));
-rsort($years, SORT_NUMERIC);
-if (!in_array($selectedYear, $years, true)) {
-	$selectedYear = (int) $years[0];
-}
-
-$rangeStartTs = dol_mktime(0, 0, 0, 1, 1, $selectedYear);
-$rangeEndTs = dol_mktime(23, 59, 59, 12, 31, $selectedYear);
-$rangeStartSql = $db->idate($rangeStartTs);
-$rangeEndSql = $db->idate($rangeEndTs);
-
-$leaveEmployees = [];
-$sqlEmployees = "SELECT DISTINCT l.fk_user";
-$sqlEmployees .= " FROM " . $leaveTable . " l";
-$sqlEmployees .= " WHERE " . $leaveEntityFilter;
-$sqlEmployees .= " AND l.fk_type IN (" . $vacTypeSql . ")";
-$sqlEmployees .= " AND l.date_end >= '" . $db->escape($rangeStartSql) . "'";
-$sqlEmployees .= " AND l.date_start <= '" . $db->escape($rangeEndSql) . "'";
-$resEmployees = $db->query($sqlEmployees);
-if ($resEmployees) {
-	while ($objEmp = $db->fetch_object($resEmployees)) {
-		$empId = (int) ($objEmp->fk_user ?? 0);
-		if ($empId > 0) {
-			$leaveEmployees[$empId] = $empId;
-		}
-	}
-	$db->free($resEmployees);
-}
-if (!empty($leaveEmployees)) {
-	$allowedEmployees = array_values(array_unique(array_merge($allowedEmployees, array_values($leaveEmployees))));
-}
-if (empty($allowedEmployees)) {
-	$allowedEmployees = array(-1);
-}
-
-$leavesByEmployee = [];
-$employees = [];
-
-$sql = "SELECT l.rowid, l.fk_user, l.date_start, l.date_end, l.halfday,";
-$sql .= " u.firstname, u.lastname";
-$sql .= " FROM " . $leaveTable . " l";
-$sql .= " INNER JOIN " . MAIN_DB_PREFIX . "user u ON u.rowid = l.fk_user";
-$sql .= " WHERE " . $leaveEntityFilter;
-$sql .= " AND l.fk_type IN (" . $vacTypeSql . ")";
-if (!empty($allowedEmployees)) {
-	$sql .= " AND u.rowid IN (" . implode(',', array_map('intval', $allowedEmployees)) . ")";
-}
-$sql .= " AND l.date_end >= '" . $db->escape($rangeStartSql) . "'";
-$sql .= " AND l.date_start <= '" . $db->escape($rangeEndSql) . "'";
-$sql .= " ORDER BY u.firstname, u.lastname, l.date_start";
-
-$resql = $db->query($sql);
-if ($resql) {
-	while ($obj = $db->fetch_object($resql)) {
-		$empId = (int) $obj->fk_user;
-		if (!isset($employees[$empId])) {
-			$fullName = trim(($obj->firstname ?: '') . ' ' . ($obj->lastname ?: ''));
-			$employees[$empId] = $fullName ?: ('Funcionario #' . $empId);
-			$leavesByEmployee[$empId] = [];
-		}
-		$startTs = shiftplannerNormalizeTimestamp($db, $obj->date_start);
-		$endTs = shiftplannerNormalizeTimestamp($db, $obj->date_end);
-		if (!$startTs || !$endTs) {
-			continue;
-		}
-		$periodStart = max($startTs, $rangeStartTs);
-		$periodEnd = min($endTs, $rangeEndTs);
-		if ($periodEnd < $periodStart) {
-			continue;
-		}
-		$durationDays = dolizsynchCountWeekdays($periodStart, $periodEnd);
-		$totalDays = (($periodEnd - $periodStart) / 86400) + 1;
-		$halfdayVal = (int) $obj->halfday;
-		if ($halfdayVal === 1) {
-			$durationDays -= 0.5;
-			$totalDays -= 0.5;
-		} elseif ($halfdayVal === 2 || $halfdayVal === 3) {
-			// Treat period/minutes as partial day
-			$durationDays = min($durationDays, 1);
-			$totalDays = min($totalDays, 1);
-		}
-		$durationDays = round(max(0, $durationDays), 1);
-		$totalDays = round(max(0, $totalDays), 1);
-			$leavesByEmployee[$empId][] = [
-				'id' => (int) $obj->rowid,
-				'ref' => 'LV' . (int) $obj->rowid,
-				'start' => $periodStart,
-				'end' => $periodEnd,
-				'days' => $durationDays,
-				'total_days' => $totalDays,
-			];
-	}
-	$db->free($resql);
-}
-
-ksort($employees, SORT_NUMERIC);
 $pageTitle = $langs->trans('VacationsYearTitle', $selectedYear);
 llxHeader('', $pageTitle);
 ?>
@@ -474,17 +273,16 @@ llxHeader('', $pageTitle);
 	</div>
 
 	<p class="vacations-company opacitymedium"><?php echo dol_escape_htmltag($mysoc->name); ?></p>
-	<?php if (!empty($leavesByEmployee)): ?>
-		<?php foreach ($employees as $empId => $name): ?>
-			<?php $records = $leavesByEmployee[$empId] ?? []; ?>
-			<?php if (empty($records)) continue; ?>
+	<?php if (!empty($report['invalid_records'])): ?>
+		<div class="warning"><?php echo dol_escape_htmltag($langs->trans('VacationMonthlyInvalid', $report['invalid_records'])); ?></div>
+	<?php endif; ?>
+	<?php if (!empty($report['employees'])): ?>
+		<?php foreach ($report['employees'] as $empId => $employee): ?>
 			<?php
-			$totalWorkdays = 0;
-			$totalCalendarDays = 0;
-			foreach ($records as $rec) {
-				$totalWorkdays += $rec['days'];
-				$totalCalendarDays += $rec['total_days'];
-			}
+			$name = $employee['name'];
+			$records = $employee['periods'];
+			$totalWorkdays = $employee['weekdays'];
+			$totalCalendarDays = $employee['scheduled'];
 			?>
 				<div class="vacations-employee" data-emp-id="<?php echo (int) $empId; ?>" data-emp-name="<?php echo dol_escape_htmltag($name); ?>">
 					<h3>
@@ -492,7 +290,7 @@ llxHeader('', $pageTitle);
 						$empLink = dol_buildpath('/user/card.php', 1) . '?id=' . (int) $empId;
 						echo '<a href="' . dol_escape_htmltag($empLink) . '" target="_blank" rel="noopener noreferrer">' . dol_escape_htmltag($name) . '</a>';
 						?>
-                        <small class="vacations-employee-total"><?php echo number_format($totalCalendarDays, 1); ?> <?php echo $langs->trans('VacationMonthlyCalendarDays'); ?> (<?php echo number_format($totalWorkdays, 1); ?> <?php echo $langs->trans('VacationMonthlyWeekdays'); ?>)</small>
+                        <small class="vacations-employee-total"><?php echo KreaFlowVacationReport::number($totalCalendarDays); ?> <?php echo $langs->trans('VacationMonthlyCalendarDays'); ?> (<?php echo KreaFlowVacationReport::number($totalWorkdays); ?> <?php echo $langs->trans('VacationMonthlyWeekdays'); ?>)</small>
 					</h3>
 					<table class="vacations-table">
 						<thead>
@@ -509,22 +307,22 @@ llxHeader('', $pageTitle);
 								<tr>
 									<td>
 										<?php
-										$refLabel = $record['ref'] ?: ('#' . (int) $record['id']);
+										$refLabel = 'LV' . (int) $record['id'];
 										$refLink = dol_buildpath('/kreaflow/leaves/card.php', 1) . '?id=' . (int) $record['id'];
 										echo '<a href="' . dol_escape_htmltag($refLink) . '" target="_blank" rel="noopener noreferrer">' . dol_escape_htmltag($refLabel) . '</a>';
 										?>
 									</td>
-									<td data-label="<?php echo dol_escape_htmltag($langs->trans('DateStart')); ?>"><?php echo dol_print_date($record['start'], '%d/%m/%Y'); ?></td>
-									<td data-label="<?php echo dol_escape_htmltag($langs->trans('EndDate')); ?>"><?php echo dol_print_date($record['end'], '%d/%m/%Y'); ?></td>
-									<td data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyWeekdays')); ?>"><?php echo number_format($record['days'], 1); ?></td>
-									<td data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyCalendarDays')); ?>"><?php echo number_format($record['total_days'] ?? 0, 1); ?></td>
+									<td data-label="<?php echo dol_escape_htmltag($langs->trans('DateStart')); ?>"><?php echo (new DateTimeImmutable($record['start']))->format('d/m/Y'); ?></td>
+									<td data-label="<?php echo dol_escape_htmltag($langs->trans('EndDate')); ?>"><?php echo (new DateTimeImmutable($record['end']))->format('d/m/Y'); ?></td>
+									<td data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyWeekdays')); ?>"><?php echo KreaFlowVacationReport::number($record['weekdays']); ?></td>
+									<td data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyCalendarDays')); ?>"><?php echo KreaFlowVacationReport::number($record['calendar_days']); ?></td>
 								</tr>
 						<?php endforeach; ?>
 					</tbody>
 				</table>
 			</div>
 		<?php endforeach; ?>
-	<?php else: ?>
+	<?php elseif ($report): ?>
 		<div class="no-records">
 			<?php echo $langs->trans('NoDataFound'); ?>
 		</div>

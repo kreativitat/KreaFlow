@@ -24,6 +24,18 @@ $summaryFields = array('scheduled' => 'VacationMapScheduled', 'entitlement' => '
 <div class="info"><?php echo $escape($langs->trans('NoDataFound')); ?></div>
 <?php else: ?>
 
+<?php foreach ($report['employees'] as $employee): ?>
+<?php if (!empty($employee['overlapping_periods'])): ?>
+<div class="warning kf-vacation-overlap">
+	<strong><?php echo $escape($employee['name']); ?></strong> · <?php echo $escape($langs->trans('VacationMapOverlap')); ?>
+	<ul>
+	<?php foreach ($employee['overlapping_periods'] as $period): ?>
+		<li>LV<?php echo (int) $period['id']; ?> · <?php echo (new DateTimeImmutable($period['start']))->format('d/m/Y'); ?> – <?php echo (new DateTimeImmutable($period['end']))->format('d/m/Y'); ?></li>
+	<?php endforeach; ?>
+	</ul>
+</div>
+<?php endif; ?>
+<?php endforeach; ?>
 <section class="kf-vacation-section" id="vacation-summary">
 <h2><?php echo $escape($langs->trans('VacationMapSummary')); ?> · <?php echo (int) $selectedYear; ?></h2>
 <p class="kf-vacation-print-company"><?php echo $escape($companyName); ?></p>

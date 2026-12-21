@@ -6,6 +6,8 @@
 .kf-vacation-controls input { width: 6.5rem; }
 .kf-vacation-controls .butAction { margin: 0; }
 .kf-vacation-company { font-size: 1.1em; }
+.kf-vacation-report .kf-vacation-overlap { overflow-wrap: anywhere; white-space: normal; line-height: 1.5; }
+.kf-vacation-overlap ul { margin: .4rem 0 0; padding-left: 1.25rem; font-variant-numeric: tabular-nums; }
 .kf-vacation-note { max-width: 85ch; line-height: 1.6; }
 .kf-vacation-jump { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: 1.25rem 0; }
 .kf-vacation-section { margin: 1.8rem 0; scroll-margin-top: 1rem; }

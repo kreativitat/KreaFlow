@@ -44,6 +44,20 @@ class KreaFlowMonthlyVacationReport
         if (!self::canRead($conf, $user)) {
             throw new RuntimeException('Monthly vacation report access denied');
         }
+        return self::loadPeriods($db, $conf, $year, false);
+    }
+
+    /** Annual screen and PDF require the annual permission even for monthly readers. */
+    public static function loadAnnual($db, $conf, $user, $year)
+    {
+        if (!KreaFlowVacationReport::canRead($conf, $user)) {
+            throw new RuntimeException('Annual vacation report access denied');
+        }
+        return self::loadPeriods($db, $conf, $year, true);
+    }
+
+    private static function loadPeriods($db, $conf, $year, $annual)
+    {
         if ($year < 2000 || $year > 2100) {
             throw new InvalidArgumentException('Invalid report year');
         }
@@ -51,19 +65,7 @@ class KreaFlowMonthlyVacationReport
         // Match the annual period report's configured active vacation types.
         $types = self::rows($db, 'SELECT rowid, code, label FROM ' . MAIN_DB_PREFIX . 'c_holiday_types'
             . ' WHERE active = 1 AND entity IN (0, ' . $entity . ')');
-        $typeIds = array();
-        foreach ($types as $type) {
-            if (in_array(strtoupper(trim($type->code)), array('CP', 'VAC', 'VACATION', 'FERIAS', 'FERIA', 'FERIE'), true)) {
-                $typeIds[] = (int) $type->rowid;
-            }
-        }
-        if (!$typeIds) {
-            foreach ($types as $type) {
-                if (preg_match('/fer|vac/iu', $type->label)) {
-                    $typeIds[] = (int) $type->rowid;
-                }
-            }
-        }
+        $typeIds = KreaFlowVacationReport::vacationTypeIds($types);
         // Historical employees remain included through their scoped leave, as on the annual report.
         $sqlSource = ' FROM ' . MAIN_DB_PREFIX . 'dolizsynch_leave l'
             . ' INNER JOIN ' . MAIN_DB_PREFIX . 'user u ON u.rowid = l.fk_user'
@@ -76,9 +78,31 @@ class KreaFlowMonthlyVacationReport
             . " AND l.date_start < '" . $db->escape(sprintf('%04d-01-02 00:00:00', $year + 1)) . "'"
             . ' ORDER BY u.firstname, u.lastname, u.rowid, l.date_start, l.rowid');
         $hours = (float) getDolGlobalString('DOLIZSYNCH_SHIFT_MAX_HOURS', '8');
-        $report = self::project($year, $records, max(1, ($hours > 0 ? $hours : 8) * 60));
+        $dayMinutes = max(1, ($hours > 0 ? $hours : 8) * 60);
+        if ($annual) {
+            $employees = array();
+            foreach ($records as $record) {
+                $id = (int) $record->fk_user;
+                $employees[$id] = (object) array('rowid' => $id, 'firstname' => $record->firstname,
+                    'lastname' => $record->lastname, 'ref_employee' => $record->ref_employee);
+            }
+            ksort($employees, SORT_NUMERIC);
+            $report = KreaFlowVacationReport::project($year, $employees, $records, array(),
+                sprintf('%04d-01-01', $year), $dayMinutes);
+            $report = KreaFlowVacationReport::withoutEmptyEmployees($report);
+        } else {
+            $report = self::project($year, $records, $dayMinutes);
+        }
         $todayYear = (int) (new DateTimeImmutable('now', new DateTimeZone('Europe/Lisbon')))->format('Y');
-        $years = array($todayYear, (int) $year);
+        $report['years'] = self::availableYears($todayYear, (int) $year, $bounds);
+        $report['has_vacation_type'] = (bool) $typeIds;
+        return $report;
+    }
+
+    /** Planning for next year must work before the first booking is entered. */
+    private static function availableYears($todayYear, $selectedYear, array $bounds)
+    {
+        $years = array($todayYear, min(2100, $todayYear + 1), $selectedYear);
         if (!empty($bounds[0]->first_date) && !empty($bounds[0]->last_date)) {
             $firstYear = max(2000, (int) substr($bounds[0]->first_date, 0, 4));
             $lastYear = min(2100, (int) substr($bounds[0]->last_date, 0, 4));
@@ -86,10 +110,9 @@ class KreaFlowMonthlyVacationReport
                 $years = array_merge($years, range($firstYear, $lastYear));
             }
         }
-        $report['years'] = array_values(array_unique($years));
-        rsort($report['years'], SORT_NUMERIC);
-        $report['has_vacation_type'] = (bool) $typeIds;
-        return $report;
+        $years = array_values(array_unique($years));
+        rsort($years, SORT_NUMERIC);
+        return $years;
     }
 
     /**
@@ -123,7 +146,7 @@ class KreaFlowMonthlyVacationReport
                 $dates = array_keys($days);
                 $months[$month][$id]['periods'][] = array('id' => (int) $record->rowid,
                     'start' => $dates[0], 'end' => $dates[count($dates) - 1],
-                    'calendar_days' => array_sum($days), 'weekdays' => self::weekdays($days));
+                    'calendar_days' => array_sum($days), 'weekdays' => KreaFlowVacationReport::weekdays($days));
                 foreach ($days as $date => $weight) {
                     $previous = $months[$month][$id]['days'][$date] ?? 0;
                     $months[$month][$id]['days'][$date] = min(1, $previous + $weight);
@@ -133,23 +156,11 @@ class KreaFlowMonthlyVacationReport
         foreach ($months as &$employees) {
             foreach ($employees as &$employee) {
                 $employee['calendar_days'] = array_sum($employee['days']);
-                $employee['weekdays'] = self::weekdays($employee['days']);
+                $employee['weekdays'] = KreaFlowVacationReport::weekdays($employee['days']);
             }
             unset($employee);
         }
         unset($employees);
         return array('year' => (int) $year, 'months' => $months, 'invalid_records' => $invalid);
-    }
-
-    /** @param array<string,float> $days Weighted calendar dates. @return float Mon–Fri total. */
-    private static function weekdays(array $days)
-    {
-        $total = 0;
-        foreach ($days as $date => $weight) {
-            if ((int) (new DateTimeImmutable($date, new DateTimeZone('Europe/Lisbon')))->format('N') <= 5) {
-                $total += $weight;
-            }
-        }
-        return $total;
     }
 }
