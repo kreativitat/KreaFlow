@@ -10,7 +10,7 @@ function monthlyLeave($id, $start, $end, $mode = 0, $minutes = 0) {
 }
 $project = function ($records, $year=2026) { return KreaFlowMonthlyVacationReport::project($year, $records); };
 $r=$project(array(monthlyLeave(1,'2026-01-30 03:00:00','2026-02-03 03:00:00')));
-checkMonthly(count($r['months'])===12, 'Keep all twelve ordered month sections');
+checkMonthly(count($r['months'])===12, 'Keep all twelve ordered months in the projection');
 checkMonthly($r['months'][1][77]['calendar_days']==2 && $r['months'][2][77]['calendar_days']==2,'Split cross-month leave');
 checkMonthly($r['months'][1][77]['periods'][0]['end']==='2026-01-31','Clip January end');
 checkMonthly($r['months'][2][77]['periods'][0]['start']==='2026-02-01','Clip February start');
@@ -159,16 +159,34 @@ checkMonthly(strpos($html,'zsvacations_monthly_print.php')!==false && strpos($ht
 $user->rights->dolizsynch->vacations_monthly->write=1;
 $html=renderMonthlyFixture($r,$conf,$user);
 checkMonthly(strpos($html,'&amp;action=edit')!==false,'Permitted editor receives native editing link');
-checkMonthly(substr_count($html,'<table ')===1 && substr_count($html,'class="kf-vacation-monthly-month"')===12,'One annual list with twelve month dividers');
+checkMonthly(substr_count($html,'<table ')===1 && substr_count($html,'class="kf-vacation-monthly-month"')===1
+    && strpos($html,'>Janeiro</th>')!==false,'Only January has a booking');
 checkMonthly(strpos($html,'<article')===false && strpos($html,'<nav')===false,'No cards or month shortcuts');
 checkMonthly(strpos($html,'zsvacations.php')===false && strpos($html,'month_report.php')===false,'No annual planner button');
 checkMonthly(strpos($html,'Os períodos são repartidos')===false,'Remove method paragraph');
 checkMonthly(strpos($html,'name="month"')===false,'Year-only filtering');
 checkMonthly(strpos($html,'class="button" type="submit" id="vacations-monthly-print"')!==false,'PDF uses native neutral button class');
+
+$empty=$project(array());
+$empty['has_vacation_type']=true;
+$emptyHtml=renderMonthlyFixture($empty,$conf,$user);
+$emptyMessage=(new MonthlyTemplateLang())->trans('VacationMonthlyEmpty');
+checkMonthly(substr_count($emptyHtml,$emptyMessage)===1 && strpos($emptyHtml,'<table ')===false
+    && strpos($emptyHtml,'id="vacations-monthly-year"')!==false,'Empty year keeps the selector and shows one message');
+foreach (array(array('has_vacation_type'=>false),array('invalid_records'=>1)) as $warning) {
+    $warningHtml=renderMonthlyFixture($warning+$empty,$conf,$user);
+    checkMonthly(strpos($warningHtml,'class="warning"')!==false && strpos($warningHtml,$emptyMessage)===false,
+        'Preserve report warnings without suggesting the year has no bookings');
+}
+checkMonthly(strpos(renderMonthlyFixture(null,$conf,$user),$emptyMessage)===false,'A failed query is not an empty year');
+
+$records=array(monthlyLeave(31,'2026-01-30 03:00:00','2026-02-03 03:00:00'),monthlyLeave(32,'2026-06-29 03:00:00','2026-06-30 03:00:00',1));
+$fixture=$project($records); $fixture['has_vacation_type']=true;
+$body=renderMonthlyFixture($fixture,$conf,$user);
+preg_match_all('/<th scope="colgroup" colspan="6">([^<]+)<\/th>/', $body, $headings);
+checkMonthly($headings[1]===array('Janeiro','Fevereiro','Junho') && substr_count($body,'LV31')===2
+    && strpos($body,'LV32')!==false && strpos($body,$emptyMessage)===false,'Keep cross-month periods and a later half day in calendar order');
 if (getenv('KREAFLOW_HTML_TEST_OUTPUT')) {
-    $records=array(monthlyLeave(31,'2026-01-30 03:00:00','2026-02-03 03:00:00'),monthlyLeave(32,'2026-06-29 03:00:00','2026-06-30 03:00:00',1));
-    $fixture=$project($records); $fixture['has_vacation_type']=true;
-    $body=renderMonthlyFixture($fixture,$conf,$user);
     file_put_contents(getenv('KREAFLOW_HTML_TEST_OUTPUT'),'<!doctype html><html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{font-family:Arial,sans-serif;margin:16px;color:#333}a{color:#444}.button,.butAction{font:inherit;padding:8px 12px;border:1px solid #aaa;background:#eee;text-decoration:none}table{width:100%}th{text-align:left}.liste_titre{background:#eee}select{font:inherit}</style><style>'.file_get_contents(__DIR__.'/../css/vacation_monthly.css').'</style>'.$body.'</html>');
 }
 $grouped=$project(array(monthlyLeave(41,'2026-01-05 03:00:00','2026-01-06 03:00:00'),monthlyLeave(42,'2026-01-12 03:00:00','2026-01-13 03:00:00')));

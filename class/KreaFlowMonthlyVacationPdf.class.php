@@ -30,7 +30,8 @@ class KreaFlowMonthlyVacationPdf
         // Reserve the tallest employee name for every period, including continuation rows.
         $rowHeight = 9;
         $nameWidth = ($pdf->getPageWidth() - 20) * .32 - 4;
-        foreach ($report['months'] as $employees) {
+        $visibleMonths = array_filter($report['months']);
+        foreach ($visibleMonths as $employees) {
             foreach ($employees as $employee) {
                 $pdf->SetFont('', 'B', 9);
                 $nameHeight = $pdf->getStringHeight($nameWidth, $employee['name']);
@@ -44,17 +45,14 @@ class KreaFlowMonthlyVacationPdf
         }
         if (empty($report['has_vacation_type'])) {
             $pdf->writeHTML('<p>' . self::escape($langs->transnoentities('VacationMonthlyNoType')) . '</p>', true, false, true, false);
+        } elseif (!$visibleMonths && empty($report['invalid_records'])) {
+            $pdf->writeHTML('<p>' . self::escape($langs->transnoentities('VacationMonthlyEmpty')) . '</p>', true, false, true, false);
         }
-        foreach ($report['months'] as $month => $employees) {
+        foreach ($visibleMonths as $month => $employees) {
             if ($pdf->GetY() > $pdf->getPageHeight() - 55) {
                 $pdf->AddPage('P', 'A4');
             }
             $monthName = $langs->transnoentities('Month' . sprintf('%02d', $month));
-            if (!$employees) {
-            $pdf->writeHTML('<h2 style="font-size:12pt;">' . self::escape($monthName) . '</h2>', true, false, true, false);
-                $pdf->writeHTML('<p style="color:#555555;">' . self::escape($langs->transnoentities('VacationMonthlyEmpty')) . '</p>', true, false, true, false);
-                continue;
-            }
             $widths = array(32, 12, 16, 16, 12, 12);
             $labels = array('VacationMonthlyEmployee', 'Ref', 'DateStart', 'EndDate', 'VacationMonthlyWeekdays', 'VacationMonthlyCalendarDays');
             $table = '<table border="0" cellpadding="4" cellspacing="0" width="100%"><thead>';

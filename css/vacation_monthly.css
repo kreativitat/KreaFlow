@@ -31,7 +31,6 @@
 .kf-vacation-monthly .kf-vacation-monthly-name a { color: inherit; text-decoration: none; }
 .kf-vacation-monthly .kf-vacation-monthly-name a { font-weight: 600; }
 .kf-vacation-monthly-total { margin-top: 3px; font-size: 11px; color: #617068; opacity: 1; }
-.kf-vacation-monthly-empty td { font-size: 13px; padding: 14px 12px 20px; }
 @media screen and (max-width: 767px) {
     .kf-vacation-monthly-header { align-items: flex-start; }
     .kf-vacation-monthly h2 { font-size: 20px; }
@@ -54,9 +53,8 @@
     .kf-vacation-monthly-period td:not(.kf-vacation-monthly-name)::before { content: attr(data-label); display: block; font-size: 12px; opacity: .75; margin-bottom: 2px; }
     .kf-vacation-monthly-name { grid-column: 1 / -1; }
     .kf-vacation-monthly-continuation .kf-vacation-monthly-name { display: none; }
-    .kf-vacation-monthly-month, .kf-vacation-monthly-empty { display: block; }
+    .kf-vacation-monthly-month { display: block; }
     .kf-vacation-monthly-month th { display: block; width: 100%; padding: 22px 0 8px; }
-    .kf-vacation-monthly-empty td { padding: 10px 0; }
 }
 @media print {
     .kf-vacation-monthly-controls { display: none; }

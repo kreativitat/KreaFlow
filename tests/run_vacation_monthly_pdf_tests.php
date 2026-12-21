@@ -11,6 +11,7 @@ function pdf_getInstance($format) {
 function pdf_getPDFFont($langs) { return 'dejavusans'; }
 function checkMonthlyPdf($ok, $message) { if (!$ok) throw new RuntimeException($message); }
 class MonthlyPdfFixtureLang {
+    public $sections = array();
     public $values = array('Ref'=>'Ref.', 'DateStart'=>'Data de início', 'EndDate'=>'Data final', 'Page'=>'Página');
     public function __construct() {
         foreach (file(__DIR__.'/../langs/pt_PT/vacation_monthly.lang', FILE_IGNORE_NEW_LINES) as $line) {
@@ -21,6 +22,9 @@ class MonthlyPdfFixtureLang {
         }
     }
     public function transnoentities($key,...$args) {
+        if (preg_match('/^Month[0-9]{2}$/', $key) || $key==='VacationMonthlyEmpty') {
+            $this->sections[]=$key;
+        }
         $text=$this->values[$key]??$key;
         return $args ? vsprintf($text,$args) : $text;
     }
@@ -37,13 +41,18 @@ $report=KreaFlowMonthlyVacationReport::project(2026,$records);
 $report['has_vacation_type']=true;
 $bytes=KreaFlowMonthlyVacationPdf::render($report,'Empresa sintética de demonstração',$langs);
 checkMonthlyPdf(substr($bytes,0,5)==='%PDF-','Real PDF bytes');
+checkMonthlyPdf($langs->sections===array('Month01','Month02','Month06'),'Only months with periods receive PDF headings');
 // TCPDF clears internal page state after Output(); count the generated page dictionaries.
 $pages=preg_match_all('/\/Type\s*\/Page\b/', $bytes);
 checkMonthlyPdf($pages===9,'Nine equal-height long-name fixture pages with no spurious footer pages');
 $output=getenv('KREAFLOW_PDF_TEST_OUTPUT');
 if ($output && file_put_contents($output,$bytes)===false) throw new RuntimeException('Unable to save synthetic PDF fixture');
 $empty=KreaFlowMonthlyVacationReport::project(2026,array()); $empty['has_vacation_type']=true;
-checkMonthlyPdf(substr(KreaFlowMonthlyVacationPdf::render($empty,'Empresa sintética',$langs),0,5)==='%PDF-','Empty months export successfully');
+$langs->sections=array();
+$emptyBytes=KreaFlowMonthlyVacationPdf::render($empty,'Empresa sintética',$langs);
+checkMonthlyPdf(substr($emptyBytes,0,5)==='%PDF-','Empty year exports successfully');
+checkMonthlyPdf(preg_match_all('/\/Type\s*\/Page\b/', $emptyBytes)===1 && $langs->sections===array('VacationMonthlyEmpty'),
+    'An empty year exports one page with one message and no month headings');
 $template=file_get_contents(__DIR__.'/../tpl/vacation_monthly.tpl.php');
 checkMonthlyPdf(strpos($template,'zsvacations_monthly_print.php')!==false,'Print action targets dedicated export');
 checkMonthlyPdf(strpos(file_get_contents(__DIR__.'/../scripts/vacation_monthly.js'),'window.print')===false,'Do not print browser interface');

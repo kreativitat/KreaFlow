@@ -28,6 +28,8 @@
     <?php if ($report): ?>
     <?php if ($report['invalid_records']): ?><div class="warning"><?php echo dol_escape_htmltag($langs->trans('VacationMonthlyInvalid', $report['invalid_records'])); ?></div><?php endif; ?>
     <?php if (!$report['has_vacation_type']): ?><div class="warning"><?php echo dol_escape_htmltag($langs->trans('VacationMonthlyNoType')); ?></div><?php endif; ?>
+    <?php $visibleMonths = array_filter($report['months']); ?>
+    <?php if ($visibleMonths): ?>
     <table class="liste kf-vacation-monthly-table">
         <thead><tr class="liste_titre">
         <?php foreach (array('VacationMonthlyEmployee', 'Ref', 'DateStart', 'EndDate', 'VacationMonthlyWeekdays', 'VacationMonthlyCalendarDays') as $label): ?>
@@ -35,9 +37,8 @@
         <?php endforeach; ?>
         </tr></thead>
         <tbody>
-        <?php foreach ($report['months'] as $month => $employees): ?>
+        <?php foreach ($visibleMonths as $month => $employees): ?>
             <tr class="kf-vacation-monthly-month"><th scope="colgroup" colspan="6"><?php echo dol_escape_htmltag($langs->trans('Month' . sprintf('%02d', $month))); ?></th></tr>
-            <?php if (!$employees): ?><tr class="kf-vacation-monthly-empty"><td colspan="6" class="opacitymedium"><?php echo dol_escape_htmltag($langs->trans('VacationMonthlyEmpty')); ?></td></tr><?php endif; ?>
             <?php foreach ($employees as $employee): ?>
                 <?php foreach ($employee['periods'] as $periodIndex => $period): ?>
                 <tr class="oddeven kf-vacation-monthly-period<?php echo $periodIndex > 0 ? ' kf-vacation-monthly-continuation' : ''; ?>">
@@ -63,5 +64,8 @@
         <?php endforeach; ?>
         </tbody>
     </table>
+    <?php elseif ($report['has_vacation_type'] && !$report['invalid_records']): ?>
+    <p class="opacitymedium"><?php echo dol_escape_htmltag($langs->trans('VacationMonthlyEmpty')); ?></p>
+    <?php endif; ?>
     <?php endif; ?>
 </div>
