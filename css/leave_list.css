@@ -5,7 +5,32 @@
 .kf-leave-list tr.liste_titre_filter td.nowraponall { white-space: nowrap; }
 .kf-leave-list td.right { font-variant-numeric: tabular-nums; }
 
-@media (max-width: 900px) {
+/* Let the native title and pager occupy separate lines on phones. */
+@media (max-width: 600px) {
+	#searchFormList:has(.kf-leave-list) .table-fiche-title tr.toptitle {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		height: auto;
+	}
+	#searchFormList:has(.kf-leave-list) .table-fiche-title .titre { white-space: normal; }
+	#searchFormList:has(.kf-leave-list) .col-right { grid-column: 1 / -1; }
+	#searchFormList:has(.kf-leave-list) .pagination ul {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		padding: 0;
+	}
+}
+
+/* Reserve space for the native side menu on smaller desktop screens. */
+@media (min-width: 1280px) and (max-width: 1440px) {
+	.kf-leave-list table.liste :is(th, td) { padding-inline: 3px; }
+	.kf-leave-list .liste_titre_filter .select2-container { max-width: 105px !important; }
+}
+
+@media (max-width: 1279px) {
 	.kf-leave-list table.liste, .kf-leave-list tbody {
 		display: block;
 		width: 100%;
@@ -19,6 +44,8 @@
 		border-bottom: 1px solid var(--colorborder, #ddd);
 	}
 	.kf-leave-list tr.liste_titre_filter, .kf-leave-list tr.liste_titre {
+		/* Eldy fixes the title height even when the sort links wrap. */
+		height: auto !important;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -65,4 +92,15 @@
 	}
 	.kf-leave-list tr.oddeven td:first-child { font-weight: 600; }
 	.kf-leave-list tr.oddeven td:last-child:empty { display: none; }
+}
+
+@media (min-width: 650px) and (max-width: 1279px) {
+	.kf-leave-list tr.liste_titre_filter { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.kf-leave-list tr.liste_titre_filter td:is(:first-child, :last-child) { grid-column: auto; }
+	.kf-leave-list tr.oddeven, .kf-leave-list tr.total {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 1.5rem;
+	}
+	.kf-leave-list tr.oddeven td:last-child { grid-column: 1 / -1; }
 }
