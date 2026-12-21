@@ -88,6 +88,8 @@ checkVacation($fixed['employees'][823]['scheduled'] === 6 && !$fixed['employees'
     'Removing one mistaken entry leaves the intended dates and no warning');
 $half = $make('2026-04-13 03:00:00','2026-04-14 03:00:00',1);
 $paired = $project(array($half, $half));
-checkVacation($paired['employees'][823]['scheduled'] === 1.0 && !$paired['employees'][823]['overlapping_periods'],
+// min(1, 0.5 + 0.5) can return either numeric type across PHP versions.
+$pairedTotal = $paired['employees'][823]['scheduled'];
+checkVacation(in_array($pairedTotal, array(1, 1.0), true) && !$paired['employees'][823]['overlapping_periods'],
     'Two half days do not exceed one day');
 print "Vacation report regression checks passed\n";
