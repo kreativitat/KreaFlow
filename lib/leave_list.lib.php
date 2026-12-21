@@ -45,11 +45,15 @@ function kreaflow_leave_list_period($row, $dayMinutes)
 		}
 		$days = $working = min(1, $minutes / $dayMinutes);
 	} else {
-		$days = $mode === 1 ? 0.5 : num_between_day($first, $last, 1);
-		$working = num_open_day($first, $last, 0, 1);
-		if ($mode === 1) {
-			$working = min(0.5, $working);
+		// Count Monday to Friday regardless of opening hours. Dolibarr also excludes
+		// public holidays and counts a holiday on a weekend only once.
+		$calendarDays = num_between_day($first, $last, 1);
+		$nonWorking = num_public_holiday($first, $last, '', 1, 1, 1, 0, 0);
+		if (!is_numeric($nonWorking)) {
+			return null;
 		}
+		$days = $mode === 1 ? 0.5 : $calendarDays;
+		$working = min($days, $calendarDays - $nonWorking);
 	}
 
 	return array('start' => $first, 'end' => $last, 'days' => round($days, 2), 'working' => round($working, 2));
