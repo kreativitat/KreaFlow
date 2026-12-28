@@ -10,6 +10,7 @@ Monthly vacation report: equal period row heights and employee names without tot
 - Restore the leave list across daylight-saving changes, count timed absences from their actual hours, and keep page totals limited to visible rows. Localize day headings and reflow the table on phones.
 
 ### Changed
+- Sort monthly vacation periods by start date by default and allow every column header to toggle ascending/descending order within each month.
 - Hide months without scheduled vacations in the monthly list and PDF. Show one message when the whole year is empty.
 - Show only the leave reference in monthly vacation editing links, balance column widths and show each employee name and totals once per month on screen and in the PDF.
 - Use a white page background on the monthly vacation list and vacation calendar, preserving table and calendar colours.

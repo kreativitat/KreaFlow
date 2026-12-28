@@ -6,6 +6,47 @@ document.addEventListener('DOMContentLoaded', () => {
     const table = document.querySelector('.kf-vacation-monthly-table');
     if (!table) return;
     const rows = [...table.querySelectorAll('.kf-vacation-monthly-period')];
+    const headers = [...table.querySelectorAll('thead th')];
+    const collator = new Intl.Collator(document.documentElement.lang || 'pt-PT', { numeric: true, sensitivity: 'base' });
+    let sortColumn = 2;
+    let sortDirection = 1;
+    const sortRows = () => {
+        let month = null;
+        const groups = [];
+        [...table.tBodies[0].rows].forEach(row => {
+            if (row.classList.contains('kf-vacation-monthly-month')) {
+                month = [];
+                groups.push(month);
+            } else if (month) {
+                month.push(row);
+            }
+        });
+        groups.forEach(group => {
+            const heading = group[0]?.previousElementSibling;
+            group.sort((left, right) => {
+                const a = left.cells[sortColumn];
+                const b = right.cells[sortColumn];
+                const av = a.dataset.sort ?? a.textContent.trim();
+                const bv = b.dataset.sort ?? b.textContent.trim();
+                const order = [1, 4, 5].includes(sortColumn) ? Number(av) - Number(bv) : collator.compare(av, bv);
+                return order * sortDirection;
+            });
+            // Insert only within this month, retaining its heading and chronology.
+            if (!heading) return;
+            let anchor = heading;
+            group.forEach(row => { anchor.after(row); anchor = row; });
+        });
+        headers.forEach((header, index) => {
+            if (index === sortColumn) header.setAttribute('aria-sort', sortDirection === 1 ? 'ascending' : 'descending');
+            else header.removeAttribute('aria-sort');
+        });
+    };
+    headers.forEach((header, index) => header.querySelector('button').addEventListener('click', () => {
+        sortDirection = sortColumn === index ? -sortDirection : 1;
+        sortColumn = index;
+        sortRows();
+    }));
+    sortRows();
     const sizeRows = () => {
         table.style.removeProperty('--kf-vacation-row-height');
         if (window.matchMedia('(max-width: 767px)').matches || !rows.length) return;

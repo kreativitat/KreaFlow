@@ -69,3 +69,12 @@ body.kf-native:has(.kf-vacation-monthly) { --kf-background: #fff; }
 @media screen and (min-width: 768px) {
     .kf-vacation-monthly-period { height: var(--kf-vacation-row-height, auto); }
 }
+
+.kf-vacation-sort { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; text-align: inherit; padding: 0; cursor: pointer; }
+.kf-vacation-monthly-table th[aria-sort="ascending"] button::after { content: " ▲"; }
+.kf-vacation-monthly-table th[aria-sort="descending"] button::after { content: " ▼"; }
+@media screen and (max-width: 767px) {
+    .kf-vacation-monthly-table thead { position: static; display: block; width: 100%; height: auto; clip-path: none; overflow: visible; }
+    .kf-vacation-monthly-table thead tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kf-vacation-monthly table.kf-vacation-monthly-table thead th { width: auto; text-align: left; min-width: 0; }
+}
