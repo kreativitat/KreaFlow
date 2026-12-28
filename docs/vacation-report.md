@@ -2,7 +2,7 @@
 
 ## Usage
 
-Open **Férias → Mapa de férias** on the annual vacation page, or `leaves/month_report.php`. Select a year and optionally a month. The annual summary always covers the full year. Excel exports contain the summary and selected monthly calendars. Browser printing uses landscape pages and repeated table headers.
+Open **Férias → Mapa de férias** on the annual vacation page, or `leaves/month_report.php`. Select a year and optionally a month. The annual summary always covers the full year. Excel exports contain the summary and selected monthly calendars. Browser printing uses landscape pages and repeated table headers. Monthly Excel sheets mark configured public holidays with an asterisk and amber shading, include the name in the date cell comment, and show a dated holiday key above the calendar. The key repeats on printed Excel pages; booked leave stays numeric and green, with an amber border when it overlaps a holiday.
 
 Native presentation follows the installed Dolibarr 24 UI documentation (`admin/tools/ui/index.php`) and core `holiday/month_report.php`; scoped CSS reflows grids into cards below 1100px. Employee names and numbers are live module data, never copied from the reference workbook.
 
@@ -54,3 +54,5 @@ The monthly **Print / PDF** link opens `leaves/zsvacations_monthly_print.php` in
 The monthly period report uses a single year list with month dividers, a year selector and native Dolibarr actions. Its PDF omits the explanatory method paragraph. The vacation calendar and Excel workbook omit employees with no scheduled leave, and monthly grids/sheets contain only employees with positive leave in that month. Fractional leave remains visible; the annual summary retains the complete selected year even when a single month is selected.
 
 `Mapa de férias` links to `leaves/month_report.php` under both existing leave menus and retains `shift.schedule_vacations_view`. Re-run the metadata installer in dry-run mode before applying it to an existing installation; creating menu rows does not require module reactivation. Existing monthly permissions and grants remain unchanged when already installed.
+
+Run `DOLIBARR_TEST_ROOT=/path/to/dolibarr/html php tests/run_vacation_report_xlsx_tests.php` with the installed Dolibarr PHP extensions (including mbstring and zip) for holiday/weekend styling, fractional leave, unchanged totals, literal holiday text, month filtering and a real XLSX save/reload check.
