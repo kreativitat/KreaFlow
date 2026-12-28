@@ -92,3 +92,19 @@ body.kf-native:has(.kf-vacation-monthly) { --kf-background: #fff; }
     .kf-vacation-monthly-period .kf-vacation-monthly-name { padding-bottom: 4px !important; }
     .kf-vacation-monthly table.kf-vacation-monthly-table .kf-vacation-monthly-period:hover td { background: transparent; }
 }
+
+/* Native list themes constrain row heights and decorate cells after module CSS. */
+@media screen and (max-width: 767px) {
+    .kf-vacation-monthly table.kf-vacation-monthly-table thead,
+    .kf-vacation-monthly table.kf-vacation-monthly-table tr,
+    .kf-vacation-monthly table.kf-vacation-monthly-table th,
+    .kf-vacation-monthly table.kf-vacation-monthly-table td {
+        height: auto !important;
+        min-height: 0 !important;
+    }
+    .kf-vacation-monthly table.kf-vacation-monthly-table .kf-vacation-monthly-period td {
+        border: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+    }
+}

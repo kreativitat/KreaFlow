@@ -4,6 +4,7 @@ Monthly vacation report: equal period row heights and employee names without tot
 ## Unreleased
 
 ### Fixed
+- Override native theme row heights and cell decoration in the monthly vacation phone layout so sortable headers do not overlap the first month.
 - Keep monthly vacation mobile cards aligned with consistent spacing, left-aligned day totals and no desktop cell borders.
 - Exclude Saturdays and Sundays from working days for full-day and half-day leave in the list and page totals, even when the company opens every day. Keep the existing public holiday and timed absence rules.
 - Offer next year before any vacation is booked. Align annual periods and PDF totals with the calendar, and identify overlapping vacation references on the map.
