@@ -3,13 +3,26 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('vacations-monthly-year')?.addEventListener('change', () => {
         document.getElementById('vacations-monthly-filter').requestSubmit();
     });
+    const url = new URL(window.location.href);
+    const requestedColumn = url.searchParams.get('sort_column');
+    let sortColumn = /^[0-5]$/.test(requestedColumn ?? '') ? Number(requestedColumn) : 2;
+    let sortDirection = url.searchParams.get('sort_direction') === 'desc' ? -1 : 1;
+    const rememberSort = () => {
+        const columnInput = document.getElementById('vacations-monthly-sort-column');
+        const directionInput = document.getElementById('vacations-monthly-sort-direction');
+        if (columnInput) columnInput.value = String(sortColumn);
+        if (directionInput) directionInput.value = sortDirection === 1 ? 'asc' : 'desc';
+        url.searchParams.set('sort_column', String(sortColumn));
+        url.searchParams.set('sort_direction', sortDirection === 1 ? 'asc' : 'desc');
+        window.history.replaceState(window.history.state, '', url.href);
+    };
+    // Preserve the choice through empty years too, where there are no table headers.
+    rememberSort();
     const table = document.querySelector('.kf-vacation-monthly-table');
     if (!table) return;
     const rows = [...table.querySelectorAll('.kf-vacation-monthly-period')];
     const headers = [...table.querySelectorAll('thead th')];
     const collator = new Intl.Collator(document.documentElement.lang || 'pt-PT', { numeric: true, sensitivity: 'base' });
-    let sortColumn = 2;
-    let sortDirection = 1;
     const sortRows = () => {
         let month = null;
         const groups = [];
@@ -58,6 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
     headers.forEach((header, index) => header.querySelector('button').addEventListener('click', () => {
         sortDirection = sortColumn === index ? -sortDirection : 1;
         sortColumn = index;
+        rememberSort();
         sortRows();
     }));
     sortRows();
