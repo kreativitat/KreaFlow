@@ -83,3 +83,9 @@ body.kf-native:has(.kf-vacation-report) { --kf-background: #fff; }
  .kf-vacation-report table.kf-vacation-grid tbody tr:last-child > :first-child { border-bottom-left-radius: 7px; }
  .kf-vacation-report table.kf-vacation-grid tbody tr:last-child > :last-child { border-bottom-right-radius: 7px; }
 }
+
+/* Keep holidays identifiable on phones, in print and alongside scheduled leave. */
+.kf-vacation-report .kf-vacation-holiday { background: #fff0cd; color: #57421a; }
+.kf-vacation-report .kf-vacation-holiday.kf-vacation-mark { background: #d3eee0; color: #124833; box-shadow: inset 0 -3px #a97713; }
+.kf-vacation-holiday-list { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; padding: 0; margin: .75rem 0; list-style: none; font-size: .9em; overflow-wrap: anywhere; }
+.kf-vacation-holiday-list:empty { display: none; }
