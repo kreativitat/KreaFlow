@@ -4,6 +4,7 @@ Monthly vacation report: equal period row heights and employee names without tot
 ## Unreleased
 
 ### Fixed
+- Keep monthly vacation mobile cards aligned with consistent spacing, left-aligned day totals and no desktop cell borders.
 - Exclude Saturdays and Sundays from working days for full-day and half-day leave in the list and page totals, even when the company opens every day. Keep the existing public holiday and timed absence rules.
 - Offer next year before any vacation is booked. Align annual periods and PDF totals with the calendar, and identify overlapping vacation references on the map.
 - Keep the selected start date when creating or editing leave. Use one date for partial leave and show the last selected day when reopening a full-day period.
