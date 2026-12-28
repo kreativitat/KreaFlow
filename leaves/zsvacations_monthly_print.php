@@ -25,9 +25,16 @@ if ($selectedYear < 2000 || $selectedYear > 2100) {
     print dol_escape_htmltag($langs->trans('ErrorBadParameters'));
     exit;
 }
+$orderJson = GETPOST('row_order', 'restricthtml');
+$rowOrder = strlen($orderJson) <= 32768 ? ($orderJson === '' ? array() : json_decode($orderJson, true, 4)) : null;
+if (strlen($orderJson) > 32768 || !is_array($rowOrder) || count($rowOrder) > 12) {
+    http_response_code(400);
+    print dol_escape_htmltag($langs->trans('ErrorBadParameters'));
+    exit;
+}
 try {
     $report = KreaFlowMonthlyVacationReport::load($db, $conf, $user, $selectedYear);
-    $bytes = KreaFlowMonthlyVacationPdf::render($report, $mysoc->name, $langs);
+    $bytes = KreaFlowMonthlyVacationPdf::render($report, $mysoc->name, $langs, $rowOrder);
 } catch (Throwable $error) {
     dol_syslog('KreaFlow monthly vacation PDF: ' . $error->getMessage(), LOG_ERR);
     http_response_code(500);

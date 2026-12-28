@@ -39,6 +39,17 @@ $records[]=(object)array('rowid'=>2001,'fk_user'=>78,'firstname'=>'Maria <b>nome
     'date_start'=>'2026-06-29 03:00:00','date_end'=>'2026-06-30 03:00:00','halfday'=>1,'minutes_total'=>0,'day_change_hour'=>3);
 $report=KreaFlowMonthlyVacationReport::project(2026,$records);
 $report['has_vacation_type']=true;
+$employees=$report['months'][1];
+$ids=range(1001,1042);
+$reverse=array_reverse($ids);
+$ordered=KreaFlowMonthlyVacationPdf::orderedPeriods($employees,$reverse);
+checkMonthlyPdf(array_column(array_column($ordered,'period'),'id')===$reverse,'PDF follows exact browser descending order');
+$ordered=KreaFlowMonthlyVacationPdf::orderedPeriods($employees,array(999999,1003,1003,'1002',array(1001)));
+$expected=array_merge(array(1003),array_values(array_diff($ids,array(1003))));
+checkMonthlyPdf(array_column(array_column($ordered,'period'),'id')===$expected,'Forged, duplicate and malformed IDs cannot add, hide or duplicate authorized periods');
+checkMonthlyPdf(count(KreaFlowMonthlyVacationPdf::orderedPeriods($employees,'invalid'))===42,'Malformed month order retains all periods');
+$defaultRows=KreaFlowMonthlyVacationPdf::orderedPeriods($employees);
+checkMonthlyPdf(array_column(array_column($defaultRows,'period'),'id')===$ids,'Default PDF ordering is deterministic');
 $bytes=KreaFlowMonthlyVacationPdf::render($report,'Empresa sintética de demonstração',$langs);
 checkMonthlyPdf(substr($bytes,0,5)==='%PDF-','Real PDF bytes');
 checkMonthlyPdf($langs->sections===array('Month01','Month02','Month06'),'Only months with periods receive PDF headings');
