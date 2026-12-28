@@ -8,6 +8,8 @@
         <h2><?php echo dol_escape_htmltag($pageTitle); ?></h2>
         <div class="kf-vacation-monthly-controls">
             <form method="get" id="vacations-monthly-filter">
+                <input type="hidden" name="sort_column" id="vacations-monthly-sort-column" value="2">
+                <input type="hidden" name="sort_direction" id="vacations-monthly-sort-direction" value="asc">
                 <label for="vacations-monthly-year"><?php echo $langs->trans('Year'); ?>:</label>
                 <select class="flat" name="year" id="vacations-monthly-year">
                 <?php foreach (($report['years'] ?? array($selectedYear)) as $year): ?>
