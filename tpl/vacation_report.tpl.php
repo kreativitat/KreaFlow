@@ -73,12 +73,12 @@ $summaryFields = array('scheduled' => 'VacationMapScheduled', 'entitlement' => '
 <caption class="sr-only"><?php echo $escape($monthName . ' ' . $selectedYear); ?></caption>
 <thead><tr class="liste_titre"><th scope="col"><?php echo $escape($langs->trans('VacationMapEmployee')); ?></th><th scope="col"><?php echo $escape($langs->trans('VacationMapEmployeeNumber')); ?></th>
 <?php for ($day = 1; $day <= $daysInMonth; $day++): $date = $first->modify('+' . ($day - 1) . ' days'); ?>
-<th scope="col" class="<?php echo isset($report['holidays'][$date->format('Y-m-d')]) ? 'kf-vacation-holiday' : ((int) $date->format('N') >= 6 ? 'kf-vacation-weekend' : ''); ?>"><span><?php echo $day; ?></span><small><?php echo $escape($langs->trans($shortDays[(int) $date->format('w')])); ?></small></th>
+<th scope="col" title="<?php echo $escape($report['holidays'][$date->format('Y-m-d')] ?? ''); ?>" class="<?php echo isset($report['holidays'][$date->format('Y-m-d')]) ? 'kf-vacation-holiday' : ((int) $date->format('N') >= 6 ? 'kf-vacation-weekend' : ''); ?>"><span><?php echo $day; ?><?php if (isset($report['holidays'][$date->format('Y-m-d')])): ?><sup>*</sup><?php endif; ?></span><small><?php echo $escape($langs->trans($shortDays[(int) $date->format('w')])); ?></small></th>
 <?php endfor; ?><th scope="col"><?php echo $escape($langs->trans('Total')); ?></th></tr></thead><tbody>
 <?php foreach ($monthReport['employees'] as $employee): ?>
 <tr class="oddeven"><th scope="row"><?php echo $escape($employee['name']); ?></th><td><?php echo $escape($employee['number']); ?></td>
 <?php for ($day = 1; $day <= $daysInMonth; $day++): $iso = sprintf('%04d-%02d-%02d', $selectedYear, $month, $day); $value = $employee['days'][$iso] ?? 0; ?>
-<td class="<?php echo $value ? 'kf-vacation-mark' : ((int) $first->modify('+' . ($day - 1) . ' days')->format('N') >= 6 ? 'kf-vacation-weekend' : ''); ?>"><?php echo $value ? $number($value) : ''; ?></td>
+<td title="<?php echo $escape($report['holidays'][$iso] ?? ''); ?>" class="<?php echo isset($report['holidays'][$iso]) ? 'kf-vacation-holiday ' : ''; ?><?php echo $value ? 'kf-vacation-mark' : ((int) $first->modify('+' . ($day - 1) . ' days')->format('N') >= 6 ? 'kf-vacation-weekend' : ''); ?>"><?php echo $value ? $number($value) : ''; ?></td>
 <?php endfor; ?><td class="kf-vacation-total"><?php echo $number($employee['months'][$month]); ?></td></tr>
 <?php endforeach; ?></tbody></table>
 <div class="kf-vacation-mobile">
@@ -89,7 +89,12 @@ $summaryFields = array('scheduled' => 'VacationMapScheduled', 'entitlement' => '
 <?php for ($dow = 1; $dow <= 7; $dow++): ?><span class="kf-vacation-weekday"><?php echo $escape($langs->trans($shortDays[$dow % 7])); ?></span><?php endfor; ?>
 <?php for ($blank = 1; $blank < (int) $first->format('N'); $blank++): ?><span aria-hidden="true"></span><?php endfor; ?>
 <?php for ($day = 1; $day <= $daysInMonth; $day++): $iso = sprintf('%04d-%02d-%02d', $selectedYear, $month, $day); $value = $employee['days'][$iso] ?? 0; ?>
-<span role="listitem" class="<?php echo $value ? 'kf-vacation-mark' : ''; ?>" aria-label="<?php echo $escape($iso . ': ' . $number($value)); ?>"><?php echo $day; ?><?php if ($value): ?><small><?php echo $number($value); ?></small><?php endif; ?></span>
+<span role="listitem" title="<?php echo $escape($report['holidays'][$iso] ?? ''); ?>" class="<?php echo isset($report['holidays'][$iso]) ? 'kf-vacation-holiday ' : ''; ?><?php echo $value ? 'kf-vacation-mark' : ''; ?>" aria-label="<?php echo $escape($iso . ': ' . $number($value) . (isset($report['holidays'][$iso]) ? ' · ' . $report['holidays'][$iso] : '')); ?>"><?php echo $day; ?><?php if (isset($report['holidays'][$iso])): ?><sup>*</sup><?php endif; ?><?php if ($value): ?><small><?php echo $number($value); ?></small><?php endif; ?></span>
 <?php endfor; ?></div></article>
-<?php endforeach; ?></div></section>
+<?php endforeach; ?></div>
+<ul class="kf-vacation-holiday-list" aria-label="<?php echo $escape($langs->trans('VacationMapPublicHoliday')); ?>">
+<?php foreach ($report['holidays'] as $holidayDate => $holidayName): ?>
+<?php if (substr($holidayDate, 0, 7) !== $first->format('Y-m')) continue; ?>
+<li><strong><?php echo (int) substr($holidayDate, 8, 2); ?>*</strong> · <?php echo $escape($holidayName); ?></li>
+<?php endforeach; ?></ul></section>
 <?php endforeach; endif; ?>

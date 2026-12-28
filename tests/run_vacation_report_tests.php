@@ -92,4 +92,13 @@ $paired = $project(array($half, $half));
 $pairedTotal = $paired['employees'][823]['scheduled'];
 checkVacation(in_array($pairedTotal, array(1, 1.0), true) && !$paired['employees'][823]['overlapping_periods'],
     'Two half days do not exceed one day');
+$report = $project(array($make('2026-04-25 03:00:00', '2026-04-26 03:00:00')));
+$report['holidays'] = array('2026-04-25' => '25 Abril <test>');
+$selectedMonth = 4;
+ob_start(); require __DIR__.'/../tpl/vacation_report.tpl.php'; $html = ob_get_clean();
+checkVacation(strpos($html, '25 Abril &lt;test&gt;') !== false && strpos($html, '25 Abril <test>') === false, 'Holiday names visible and escaped');
+checkVacation(substr_count($html, 'kf-vacation-holiday kf-vacation-mark') === 2, 'Holiday and leave coexist on desktop and phone');
+checkVacation(strpos($html, '2026-04-25: 1 · 25 Abril &lt;test&gt;') !== false, 'Phone holiday accessible name');
+checkVacation(strpos($html, '<strong>25*</strong>') !== false, 'Visible dated holiday key also survives print');
+if (getenv('KREAFLOW_HTML_TEST_OUTPUT')) file_put_contents(getenv('KREAFLOW_HTML_TEST_OUTPUT'), '<meta name="viewport" content="width=device-width, initial-scale=1"><style>'.file_get_contents(__DIR__.'/../css/vacation_report.css').'</style><div class="kf-vacation-report">'.$html.'</div>');
 print "Vacation report regression checks passed\n";
