@@ -13,9 +13,10 @@ class KreaFlowMonthlyVacationPdf
      * @param array<string,mixed> $report Authorized monthly vacation projection.
      * @param string $companyName Active company display name.
      * @param Translate $langs Native translations.
+     * @param array<int,array<int,int>> $rowOrder Browser period IDs grouped by month; never a source of report records.
      * @return string Complete PDF bytes, without browser navigation or editing actions.
      */
-    public static function render(array $report, $companyName, $langs)
+    public static function render(array $report, $companyName, $langs, array $rowOrder = array())
     {
         $pdf = pdf_getInstance('A4');
         $pdf->setPrintHeader(false);
@@ -62,27 +63,26 @@ class KreaFlowMonthlyVacationPdf
                 $table .= '<th width="' . $widths[$index] . '%">' . self::escape($langs->transnoentities($label)) . '</th>';
             }
             $table .= '</tr></thead><tbody>';
-            foreach ($employees as $employee) {
-                foreach ($employee['periods'] as $periodIndex => $period) {
-                    $values = array(
-                        $periodIndex === 0 ? $employee['name'] : '',
-                        'LV' . (int) $period['id'],
-                        (new DateTimeImmutable($period['start']))->format('d/m/Y'),
-                        (new DateTimeImmutable($period['end']))->format('d/m/Y'),
-                        KreaFlowVacationReport::number($period['weekdays']),
-                        KreaFlowVacationReport::number($period['calendar_days']),
-                    );
-                    $table .= '<tr nobr="true">';
-                    foreach ($values as $index => $value) {
-                        $content = self::escape($value);
-                        if ($index === 0 && $periodIndex === 0) {
-                            $content = '<b>' . $content . '</b>';
-
-                        }
-                        $table .= '<td height="' . ($rowHeight * 72 / 25.4) . 'pt" style="border-bottom:0.3pt solid #dddddd;" width="' . $widths[$index] . '%">' . $content . '</td>';
+            foreach (self::orderedPeriods($employees, $rowOrder[$month] ?? array()) as $row) {
+                $employee = $row['employee'];
+                $period = $row['period'];
+                $values = array(
+                    $employee['name'],
+                    'LV' . (int) $period['id'],
+                    (new DateTimeImmutable($period['start']))->format('d/m/Y'),
+                    (new DateTimeImmutable($period['end']))->format('d/m/Y'),
+                    KreaFlowVacationReport::number($period['weekdays']),
+                    KreaFlowVacationReport::number($period['calendar_days']),
+                );
+                $table .= '<tr nobr="true">';
+                foreach ($values as $index => $value) {
+                    $content = self::escape($value);
+                    if ($index === 0) {
+                        $content = '<b>' . $content . '</b>';
                     }
-                    $table .= '</tr>';
+                    $table .= '<td height="' . ($rowHeight * 72 / 25.4) . 'pt" style="border-bottom:0.3pt solid #dddddd;" width="' . $widths[$index] . '%">' . $content . '</td>';
                 }
+                $table .= '</tr>';
             }
             $pdf->writeHTML($table . '</tbody></table>', true, false, true, false);
             $pdf->Ln(3);
@@ -102,6 +102,43 @@ class KreaFlowMonthlyVacationPdf
             throw new RuntimeException('Monthly vacation PDF generation failed');
         }
         return $bytes;
+    }
+
+    /**
+     * Reorder only authorized projected rows; unknown IDs cannot add or hide records.
+     * Missing or newly added periods retain deterministic start-date order at the end.
+     *
+     * @param array<int,array<string,mixed>> $employees Authorized employees and periods for one month.
+     * @param mixed $order Untrusted browser list of period IDs.
+     * @return array<int,array{employee:array<string,mixed>,period:array<string,mixed>}>
+     */
+    public static function orderedPeriods(array $employees, $order = array())
+    {
+        $rows = array();
+        foreach ($employees as $employee) {
+            foreach ($employee['periods'] as $period) {
+                $rows[] = array('employee' => $employee, 'period' => $period);
+            }
+        }
+        $ranks = array();
+        if (is_array($order)) {
+            foreach ($order as $id) {
+                if (is_int($id) && $id > 0 && !isset($ranks[$id])) {
+                    $ranks[$id] = count($ranks);
+                }
+            }
+        }
+        usort($rows, static function ($left, $right) use ($ranks) {
+            $leftId = (int) $left['period']['id'];
+            $rightId = (int) $right['period']['id'];
+            $rank = ($ranks[$leftId] ?? PHP_INT_MAX) <=> ($ranks[$rightId] ?? PHP_INT_MAX);
+            if ($rank !== 0) {
+                return $rank;
+            }
+            $date = strcmp($left['period']['start'], $right['period']['start']);
+            return $date !== 0 ? $date : ($leftId <=> $rightId);
+        });
+        return $rows;
     }
 
     /** @param string $text Untrusted display text. @return string Escaped TCPDF HTML text. */

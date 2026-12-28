@@ -17,8 +17,10 @@
                 <button class="button" type="submit"><?php echo $langs->trans('Refresh'); ?></button>
             </form>
             <?php if ($report): ?>
-            <form method="get" action="<?php echo dol_buildpath('/kreaflow/leaves/zsvacations_monthly_print.php', 1); ?>" target="_blank" rel="noopener noreferrer">
+            <form method="post" action="<?php echo dol_buildpath('/kreaflow/leaves/zsvacations_monthly_print.php', 1); ?>" target="_blank" rel="noopener noreferrer">
                 <input type="hidden" name="year" value="<?php echo (int) $selectedYear; ?>">
+                <input type="hidden" name="token" value="<?php echo dol_escape_htmltag(newToken()); ?>">
+                <input type="hidden" name="row_order" id="vacations-monthly-print-order" value="{}">
                 <button class="button" type="submit" id="vacations-monthly-print"><?php echo $langs->trans('Print'); ?> / PDF</button>
             </form>
             <?php endif; ?>
@@ -38,7 +40,7 @@
         </tr></thead>
         <tbody>
         <?php foreach ($visibleMonths as $month => $employees): ?>
-            <tr class="kf-vacation-monthly-month"><th scope="colgroup" colspan="6"><?php echo dol_escape_htmltag($langs->trans('Month' . sprintf('%02d', $month))); ?></th></tr>
+            <tr class="kf-vacation-monthly-month" data-month="<?php echo (int) $month; ?>"><th scope="colgroup" colspan="6"><?php echo dol_escape_htmltag($langs->trans('Month' . sprintf('%02d', $month))); ?></th></tr>
             <?php foreach ($employees as $employee): ?>
                 <?php foreach ($employee['periods'] as $periodIndex => $period): ?>
                 <tr class="oddeven kf-vacation-monthly-period">
