@@ -76,7 +76,7 @@ body.kf-native:has(.kf-vacation-monthly) { --kf-background: #fff; }
 @media screen and (max-width: 767px) {
     .kf-vacation-monthly-table thead { position: static; display: block; width: 100%; height: auto; clip-path: none; overflow: visible; }
     .kf-vacation-monthly-table thead tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .kf-vacation-monthly table.kf-vacation-monthly-table thead th { width: auto; text-align: left; min-width: 0; }
+    .kf-vacation-monthly table.kf-vacation-monthly-table thead th { width: auto !important; text-align: left !important; min-width: 0; }
 }
 @media screen and (max-width: 767px) {
     .kf-vacation-monthly table.kf-vacation-monthly-table .kf-vacation-monthly-period td,
@@ -90,4 +90,5 @@ body.kf-native:has(.kf-vacation-monthly) { --kf-background: #fff; }
     .kf-vacation-monthly-period { row-gap: 8px; padding: 16px 0; }
     .kf-vacation-monthly-period td::before { font-weight: normal; }
     .kf-vacation-monthly-period .kf-vacation-monthly-name { padding-bottom: 4px !important; }
+    .kf-vacation-monthly table.kf-vacation-monthly-table .kf-vacation-monthly-period:hover td { background: transparent; }
 }
