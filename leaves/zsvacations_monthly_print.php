@@ -26,8 +26,9 @@ if ($selectedYear < 2000 || $selectedYear > 2100) {
     exit;
 }
 $orderJson = GETPOST('row_order', 'restricthtml');
-$rowOrder = strlen($orderJson) <= 32768 ? ($orderJson === '' ? array() : json_decode($orderJson, true, 4)) : null;
-if (strlen($orderJson) > 32768 || !is_array($rowOrder) || count($rowOrder) > 12) {
+// Keep exceptionally large reports printable without decoding unbounded request data.
+$rowOrder = strlen($orderJson) <= 1048576 ? ($orderJson === '' ? array() : json_decode($orderJson, true, 4)) : array();
+if (!is_array($rowOrder) || count($rowOrder) > 12) {
     http_response_code(400);
     print dol_escape_htmltag($langs->trans('ErrorBadParameters'));
     exit;

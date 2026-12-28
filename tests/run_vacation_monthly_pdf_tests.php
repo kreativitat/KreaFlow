@@ -48,6 +48,9 @@ $ordered=KreaFlowMonthlyVacationPdf::orderedPeriods($employees,array(999999,1003
 $expected=array_merge(array(1003),array_values(array_diff($ids,array(1003))));
 checkMonthlyPdf(array_column(array_column($ordered,'period'),'id')===$expected,'Forged, duplicate and malformed IDs cannot add, hide or duplicate authorized periods');
 checkMonthlyPdf(count(KreaFlowMonthlyVacationPdf::orderedPeriods($employees,'invalid'))===42,'Malformed month order retains all periods');
+$largeOrder=array_merge(range(100000,105999),$reverse);
+$largeRows=KreaFlowMonthlyVacationPdf::orderedPeriods($employees,$largeOrder);
+checkMonthlyPdf(strlen(json_encode($largeOrder))>32768 && array_column(array_column($largeRows,'period'),'id')===$reverse,'Orders above 32 KiB and 5000 IDs retain the selected sequence');
 $defaultRows=KreaFlowMonthlyVacationPdf::orderedPeriods($employees);
 checkMonthlyPdf(array_column(array_column($defaultRows,'period'),'id')===$ids,'Default PDF ordering is deterministic');
 $bytes=KreaFlowMonthlyVacationPdf::render($report,'Empresa sintética de demonstração',$langs);

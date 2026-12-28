@@ -121,7 +121,7 @@ class KreaFlowMonthlyVacationPdf
             }
         }
         $ranks = array();
-        if (is_array($order) && count($order) <= 5000) {
+        if (is_array($order)) {
             foreach ($order as $id) {
                 if (is_int($id) && $id > 0 && !isset($ranks[$id])) {
                     $ranks[$id] = count($ranks);
