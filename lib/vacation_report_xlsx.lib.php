@@ -69,18 +69,39 @@ function kreaflow_vacation_report_workbook(array $report, $selectedMonth, $compa
 		$first = new DateTimeImmutable(sprintf('%04d-%02d-01', $report['year'], $month));
 		$count = (int) $first->format('t');
 		$headers = array($langs->trans('VacationMapEmployee'), $langs->trans('VacationMapEmployeeNumber'));
-		for ($day = 1; $day <= $count; $day++) $headers[] = $day . "\n" . $langs->trans(array('ShortSunday','ShortMonday','ShortTuesday','ShortWednesday','ShortThursday','ShortFriday','ShortSaturday')[(int) $first->modify('+' . ($day - 1) . ' days')->format('w')]);
+		$shortDays = array('ShortSunday', 'ShortMonday', 'ShortTuesday', 'ShortWednesday', 'ShortThursday', 'ShortFriday', 'ShortSaturday');
+		for ($day = 1; $day <= $count; $day++) {
+			$date = $first->modify('+' . ($day - 1) . ' days');
+			$marker = isset($report['holidays'][$date->format('Y-m-d')]) ? '*' : '';
+			$headers[] = $day . $marker . "\n" . $langs->trans($shortDays[(int) $date->format('w')]);
+		}
 		$headers[] = $langs->trans('Total');
 		$prepare($sheet, $label . ' ' . $report['year'], $headers);
+		$holidayLabels = array();
 		for ($day = 1; $day <= $count; $day++) {
+			$iso = sprintf('%04d-%02d-%02d', $report['year'], $month, $day);
 			$column = Coordinate::stringFromColumnIndex($day + 2);
 			$sheet->getColumnDimension($column)->setWidth(5);
-			if ((int) $first->modify('+' . ($day - 1) . ' days')->format('N') >= 6) {
+			if (isset($report['holidays'][$iso])) {
+				$holidayLabels[] = $day . '* · ' . $report['holidays'][$iso];
+				$sheet->getStyle($column . '5:' . $column . $monthLastRow)->getFill()->setFillType('solid')->getStartColor()->setRGB('FFF0CD');
+				$sheet->getStyle($column . '5')->getFont()->getColor()->setRGB('57421A');
+				$sheet->getComment($column . '5')->getText()->createTextRun($report['holidays'][$iso]);
+			} elseif ((int) $first->modify('+' . ($day - 1) . ' days')->format('N') >= 6) {
 				$sheet->getStyle($column . '6:' . $column . $monthLastRow)->getFill()->setFillType('solid')->getStartColor()->setRGB('EEF0F2');
 			}
 		}
 		$totalColumn = Coordinate::stringFromColumnIndex($count + 3);
 		$sheet->getColumnDimension($totalColumn)->setWidth(10);
+		if ($holidayLabels) {
+			// Row four repeats with the calendar header in printed Excel pages.
+			$holidayKey = $langs->trans('VacationMapPublicHoliday') . ': ' . implode(' · ', $holidayLabels);
+			$writeText($sheet, 'A4', $holidayKey);
+			$sheet->mergeCells('A4:' . $totalColumn . '4');
+			$sheet->getStyle('A4')->getAlignment()->setWrapText(true);
+			$sheet->getStyle('A4')->getFont()->getColor()->setRGB('57421A');
+			$sheet->getRowDimension(4)->setRowHeight(max(30, 18 * ceil(dol_strlen($holidayKey) / 100)));
+		}
 		foreach ($monthEmployees as $index => $employee) {
 			$row = $index + 6;
 			$writeText($sheet, 'A' . $row, $employee['name']);
@@ -91,6 +112,9 @@ function kreaflow_vacation_report_workbook(array $report, $selectedMonth, $compa
 				$cell = Coordinate::stringFromColumnIndex($day + 2) . $row;
 				$sheet->setCellValue($cell, $employee['days'][$iso]);
 				$sheet->getStyle($cell)->getFill()->setFillType('solid')->getStartColor()->setRGB('D3EEE0');
+				if (isset($report['holidays'][$iso])) {
+					$sheet->getStyle($cell)->getBorders()->getBottom()->setBorderStyle('thin')->getColor()->setRGB('A97713');
+				}
 			}
 			$sheet->setCellValue($totalColumn . $row, $employee['months'][$month]);
 		}

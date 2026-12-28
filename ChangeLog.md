@@ -4,6 +4,7 @@ Monthly vacation report: equal period row heights and employee names without tot
 ## Unreleased
 
 ### Fixed
+- Include public holiday markers, names and highlighting in the vacation Excel export, retaining numeric leave values and a repeating holiday key for printed sheets.
 - Keep vacation calendar holiday names with their month when printing or saving to PDF, preventing a separate holiday-only page.
 - Identify public holidays by name and date on desktop, phone and printed vacation calendars, preserving scheduled leave values and native dictionary sharing.
 - Override native theme row heights and cell decoration in the monthly vacation phone layout so sortable headers do not overlap the first month.
