@@ -36,6 +36,20 @@ document.addEventListener('DOMContentLoaded', () => {
             let anchor = heading;
             group.forEach(row => { anchor.after(row); anchor = row; });
         });
+        const printOrder = document.getElementById('vacations-monthly-print-order');
+        if (printOrder) {
+            const order = {};
+            let month;
+            [...table.tBodies[0].rows].forEach(row => {
+                if (row.classList.contains('kf-vacation-monthly-month')) {
+                    month = row.dataset.month;
+                    order[month] = [];
+                } else if (month) {
+                    order[month].push(Number(row.cells[1].dataset.sort));
+                }
+            });
+            printOrder.value = JSON.stringify(order);
+        }
         headers.forEach((header, index) => {
             if (index === sortColumn) header.setAttribute('aria-sort', sortDirection === 1 ? 'ascending' : 'descending');
             else header.removeAttribute('aria-sort');

@@ -146,6 +146,7 @@ class MonthlyTemplateLang {
         return $values[$key]??$key;
     }
 }
+function newToken() { return 'synthetic-token'; }
 function renderMonthlyFixture($report,$conf,$user) {
     $selectedYear=2026; $pageTitle='Synthetic report'; $langs=new MonthlyTemplateLang(); $mysoc=(object)array('name'=>'Synthetic company');
     ob_start(); require __DIR__.'/../tpl/vacation_monthly.tpl.php'; return ob_get_clean();
