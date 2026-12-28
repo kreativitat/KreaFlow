@@ -59,7 +59,9 @@
  .kf-vacation-grid { display: table !important; font-size: 7.5pt; }
  .kf-vacation-section { break-before: auto; break-inside: auto; margin: 0 0 4mm; }
  .kf-vacation-grid { break-inside: auto !important; }
- .kf-vacation-calendar { break-inside: avoid-page !important; }
+ .kf-vacation-section[id^="vacation-month-"] { break-inside: avoid-page; }
+ .kf-vacation-calendar { break-inside: avoid-page !important; break-after: avoid-page; }
+ .kf-vacation-holiday-list { break-before: avoid-page; break-inside: avoid-page; }
  .kf-vacation-report { overflow: visible !important; }
  .kf-vacation-section h2 { margin: 0 0 2mm; font-size: 10pt; break-after: avoid; }
  .kf-vacation-print-company { display: none; }
