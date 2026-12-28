@@ -4,12 +4,14 @@ Monthly vacation report: equal period row heights and employee names without tot
 ## Unreleased
 
 ### Fixed
+- Keep monthly vacation mobile cards aligned with consistent spacing, left-aligned day totals and no desktop cell borders.
 - Exclude Saturdays and Sundays from working days for full-day and half-day leave in the list and page totals, even when the company opens every day. Keep the existing public holiday and timed absence rules.
 - Offer next year before any vacation is booked. Align annual periods and PDF totals with the calendar, and identify overlapping vacation references on the map.
 - Keep the selected start date when creating or editing leave. Use one date for partial leave and show the last selected day when reopening a full-day period.
 - Restore the leave list across daylight-saving changes, count timed absences from their actual hours, and keep page totals limited to visible rows. Localize day headings and reflow the table on phones.
 
 ### Changed
+- Sort monthly vacation periods by start date by default and allow every column header to toggle ascending/descending order within each month.
 - Hide months without scheduled vacations in the monthly list and PDF. Show one message when the whole year is empty.
 - Show only the leave reference in monthly vacation editing links, balance column widths and show each employee name and totals once per month on screen and in the PDF.
 - Use a white page background on the monthly vacation list and vacation calendar, preserving table and calendar colours.
