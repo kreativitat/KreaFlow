@@ -99,7 +99,7 @@ class KreaFlowVacationReport
 		global $mysoc;
 		$country = (int) ($mysoc->country_id ?? 0);
 		$holidayRows = self::rows($db, 'SELECT code, dayrule, year, month, day FROM ' . MAIN_DB_PREFIX . 'c_hrm_public_holiday'
-			. ' WHERE entity IN (' . getEntity('c_hrm_public_holiday') . ') AND active = 1 AND (fk_country IS NULL OR fk_country IN (0, ' . $country . '))');
+			. ' WHERE entity IN (0,' . getEntity('c_hrm_public_holiday') . ') AND active = 1 AND (fk_country IS NULL OR fk_country IN (0, ' . $country . '))');
 		$report['holidays'] = array();
 		// Evaluate native rules once per calendar date, avoiding fixed-second DST steps.
 		foreach ($holidayRows as $holiday) {
