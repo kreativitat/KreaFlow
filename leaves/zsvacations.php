@@ -241,10 +241,7 @@ $pageTitle = $langs->trans('VacationsYearTitle', $selectedYear);
 llxHeader('', $pageTitle);
 ?>
 <link rel="stylesheet" type="text/css" href="<?php echo dol_buildpath('/kreaflow/css/schedule_vacations.css', 1) . '?v=' . filemtime(__DIR__ . '/../css/schedule_vacations.css'); ?>">
-<script>
-	window.VACATIONS_PRINT_URL = '<?php echo dol_escape_js(dol_buildpath('/kreaflow/leaves/zsvacations_print.php', 1)); ?>';
-</script>
-<script src="<?php echo dol_buildpath('/kreaflow/scripts/schedule_vacations.js', 1); ?>"></script>
+<script src="<?php echo dol_buildpath('/kreaflow/js/schedule_vacations.js', 1) . '?v=' . filemtime(__DIR__ . '/../js/schedule_vacations.js'); ?>"></script>
 
 <div class="vacations-container vacations-annual">
 	<div class="vacations-header">
@@ -267,8 +264,9 @@ llxHeader('', $pageTitle);
 				</select>
 				<button class="button" type="submit"><?php echo dol_escape_htmltag($langs->trans('Refresh')); ?></button>
 			</form>
-			<button type="button" class="button vacations-print-btn">
-				<?php echo dol_escape_htmltag($langs->trans('Print')); ?>
+			<button type="submit" class="button vacations-print-btn" form="vacations-filter-form"
+				formaction="<?php echo dol_escape_htmltag(dol_buildpath('/kreaflow/leaves/zsvacations_print.php', 1)); ?>" formtarget="_blank">
+				<?php echo dol_escape_htmltag($langs->trans('VacationPrintPdf')); ?>
 			</button>
 		</div>
 	</div>

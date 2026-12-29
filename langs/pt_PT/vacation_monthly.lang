@@ -13,3 +13,4 @@ VacationMonthlyNoType=Não existe um tipo de férias ativo configurado.
 VacationMonthlyEmployee=Funcionário
 VacationMapMenu=Mapa de férias
 VacationMapOverlap=Há períodos de férias sobrepostos. Cada data conta, no máximo, como um dia.
+VacationPrintPdf=IMPRIMIR / PDF

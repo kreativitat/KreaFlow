@@ -46,7 +46,7 @@ if ($report && GETPOST('export', 'alpha') === 'xlsx') {
 	exit;
 }
 
-$reportScript = '/kreaflow/scripts/vacation_report.js?v=' . filemtime(__DIR__ . '/../scripts/vacation_report.js');
+$reportScript = '/kreaflow/js/vacation_report.js?v=' . filemtime(__DIR__ . '/../js/vacation_report.js');
 $reportStyles = '/kreaflow/css/vacation_report.css?v=' . filemtime(__DIR__ . '/../css/vacation_report.css');
 llxHeader('', $pageTitle, '', '', 0, 0, array($reportScript), array($reportStyles));
 print '<div class="kf-vacation-report">';
@@ -62,7 +62,7 @@ print '</select> <button class="button" type="submit">' . $langs->trans('Refresh
 print '<div class="kf-vacation-actions">';
 if ($report) {
 	print '<form method="get"><input type="hidden" name="year" value="' . $selectedYear . '"><input type="hidden" name="month" value="' . $selectedMonth . '"><input type="hidden" name="export" value="xlsx"><button class="button" type="submit" id="vacation-report-excel">' . $langs->trans('VacationMapExcel') . '</button></form>';
-	print '<button type="button" class="button" id="vacation-report-print">' . $langs->trans('Print') . ' / PDF</button>';
+	print '<button type="button" class="button" id="vacation-report-print">' . dol_escape_htmltag($langs->trans('VacationPrintPdf')) . '</button>';
 }
 print '</div></div>';
 if ($report) require __DIR__ . '/../tpl/vacation_report.tpl.php';
