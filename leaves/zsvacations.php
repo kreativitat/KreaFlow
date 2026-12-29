@@ -265,6 +265,7 @@ llxHeader('', $pageTitle);
 						</option>
 					<?php endforeach; ?>
 				</select>
+				<button class="button" type="submit"><?php echo dol_escape_htmltag($langs->trans('Refresh')); ?></button>
 			</form>
 			<button type="button" class="button vacations-print-btn">
 				<?php echo dol_escape_htmltag($langs->trans('Print')); ?>

@@ -3,6 +3,9 @@ Monthly vacation report: equal period row heights and employee names without tot
 
 ## Unreleased
 
+### Added
+- Refresh the annual vacation calendar for the selected year using the same button as the monthly report.
+
 ### Fixed
 - Include public holiday markers, names and highlighting in the vacation Excel export, retaining numeric leave values and a repeating holiday key for printed sheets.
 - Keep vacation calendar holiday names with their month when printing or saving to PDF, preventing a separate holiday-only page.
