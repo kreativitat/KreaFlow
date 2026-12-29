@@ -46,7 +46,7 @@ if ($report && GETPOST('export', 'alpha') === 'xlsx') {
 	exit;
 }
 
-$reportScript = '/kreaflow/scripts/vacation_report.js?v=' . filemtime(__DIR__ . '/../scripts/vacation_report.js');
+$reportScript = '/kreaflow/js/vacation_report.js?v=' . filemtime(__DIR__ . '/../js/vacation_report.js');
 $reportStyles = '/kreaflow/css/vacation_report.css?v=' . filemtime(__DIR__ . '/../css/vacation_report.css');
 llxHeader('', $pageTitle, '', '', 0, 0, array($reportScript), array($reportStyles));
 print '<div class="kf-vacation-report">';
