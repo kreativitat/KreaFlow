@@ -62,7 +62,7 @@ print '</select> <button class="button" type="submit">' . $langs->trans('Refresh
 print '<div class="kf-vacation-actions">';
 if ($report) {
 	print '<form method="get"><input type="hidden" name="year" value="' . $selectedYear . '"><input type="hidden" name="month" value="' . $selectedMonth . '"><input type="hidden" name="export" value="xlsx"><button class="button" type="submit" id="vacation-report-excel">' . $langs->trans('VacationMapExcel') . '</button></form>';
-	print '<button type="button" class="button" id="vacation-report-print">' . $langs->trans('Print') . ' / PDF</button>';
+	print '<button type="button" class="button" id="vacation-report-print">' . dol_escape_htmltag($langs->trans('VacationPrintPdf')) . '</button>';
 }
 print '</div></div>';
 if ($report) require __DIR__ . '/../tpl/vacation_report.tpl.php';

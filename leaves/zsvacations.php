@@ -266,7 +266,7 @@ llxHeader('', $pageTitle);
 			</form>
 			<button type="submit" class="button vacations-print-btn" form="vacations-filter-form"
 				formaction="<?php echo dol_escape_htmltag(dol_buildpath('/kreaflow/leaves/zsvacations_print.php', 1)); ?>" formtarget="_blank">
-				<?php echo dol_escape_htmltag($langs->trans('Print')); ?>
+				<?php echo dol_escape_htmltag($langs->trans('VacationPrintPdf')); ?>
 			</button>
 		</div>
 	</div>
