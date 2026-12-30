@@ -284,7 +284,7 @@ llxHeader('', $pageTitle);
 	<?php endif; ?>
 	<?php if (!empty($report['employees'])): ?>
 		<table class="vacations-table">
-			<thead>
+			<thead class="liste_titre sticky">
 				<tr>
 					<?php
 					$columns = ['Ref', 'DateStart', 'EndDate', 'VacationMonthlyWeekdays', 'VacationMonthlyCalendarDays'];
@@ -318,7 +318,10 @@ llxHeader('', $pageTitle);
                         <small class="vacations-employee-total"><?php echo KreaFlowVacationReport::number($totalCalendarDays); ?> <?php echo $langs->trans('VacationMonthlyCalendarDays'); ?> (<?php echo KreaFlowVacationReport::number($totalWorkdays); ?> <?php echo $langs->trans('VacationMonthlyWeekdays'); ?>)</small>
 					</h3></th></tr>
 					<?php foreach ($records as $record): ?>
-						<tr>
+						<?php
+						$sortValues = [$record['id'], $record['start'], $record['end'], $record['weekdays'], $record['calendar_days']];
+						?>
+						<tr data-period-sort="<?php echo dol_escape_htmltag(json_encode($sortValues)); ?>">
 							<td>
 								<?php
 								$refLabel = 'LV' . (int) $record['id'];
