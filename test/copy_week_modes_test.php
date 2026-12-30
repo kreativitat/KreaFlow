@@ -40,6 +40,31 @@ runAllScenarios();
 function runAllScenarios()
 {
 	$scenarioChecks = array(
+		'group_merge' => function ($payload, $meta, &$errors) {
+			assertSameValue(2, $payload['inserted_shifts'] ?? null, 'one shift per eligible member', $errors);
+			assertSameValue(1, $payload['inserted_dayoffs'] ?? null, 'only member days off', $errors);
+			assertSameValue(0, $payload['skipped'] ?? null, 'outsiders do not cause conflicts', $errors);
+			assertSameValue(array(101,102,103,104,105,106), $meta['target_shifts'], 'merged shifts', $errors);
+			assertSameValue(array(101,103,104,105,106), $meta['target_dayoffs'], 'merged days off', $errors);
+		},
+		'group_replace' => function ($payload, $meta, &$errors) {
+			assertSameValue(2, $payload['inserted_shifts'] ?? null, 'only group shifts', $errors);
+			assertSameValue(1, $payload['inserted_dayoffs'] ?? null, 'only group days off', $errors);
+			assertSameValue(1, $payload['deleted_shifts'] ?? null, 'delete only eligible shifts', $errors);
+			assertSameValue(1, $payload['deleted_dayoffs'] ?? null, 'delete only eligible days off', $errors);
+			assertSameValue(array(101,102,103,104,105,106), $meta['target_shifts'], 'protected shifts', $errors);
+			assertSameValue(array(101,103,104,105,106), $meta['target_dayoffs'], 'protected days off', $errors);
+		},
+		'group_employee' => function ($payload, $meta, &$errors) {
+			assertSameValue(1, $payload['inserted_shifts'] ?? null, 'only requested employee', $errors);
+			assertSameValue(0, $payload['deleted_shifts'] ?? null, 'other members remain untouched', $errors);
+			assertSameValue(array(101,102,103,104,105,106), $meta['target_shifts'], 'individual replace', $errors);
+			assertSameValue(array(101,103,104,105,106), $meta['target_dayoffs'], 'preserve other days off', $errors);
+		},
+		'group_legacy' => function ($payload, $meta, &$errors) {
+			assertSameValue(1, $payload['inserted_shifts'] ?? null, 'legacy single group', $errors);
+			assertSameValue(array(102,103,104,105,106), $meta['target_shifts'], 'legacy group selection', $errors);
+		},
 		'merge_no_delete' => function ($payload, $meta, &$errors) {
 			assertSameValue(true, !empty($payload['success']), 'merge_no_delete should succeed', $errors);
 			assertSameValue('merge', (string) ($payload['mode'] ?? ''), 'merge_no_delete should return mode=merge', $errors);
@@ -100,6 +125,16 @@ function runAllScenarios()
 			assertTrue(!hasDeleteQuery($meta), 'merge_leave_conflict should not execute DELETE', $errors);
 		},
 	);
+
+	foreach (array('group_outsider', 'group_unconfigured', 'group_no_members', 'group_removed', 'group_invalid_employee', 'group_lookup_failed') as $name) {
+		$scenarioChecks[$name] = function ($payload, $meta, &$errors) use ($name) {
+			assertTrue(!empty($payload['error']) && empty($payload['success']), $name.' must fail', $errors);
+			assertTrue(!hasDeleteQuery($meta) && findQuery($meta, 'INSERT INTO') === '', $name.' must not write', $errors);
+			if ($name === 'group_removed') {
+				assertTrue($meta['rolled_back'], 'membership change must abort the transaction', $errors);
+			}
+		};
+	}
 
 	foreach (array('autumn_forward', 'autumn_reverse', 'spring_forward', 'spring_reverse', 'autumn_overnight') as $transition) {
 		foreach (array('Europe/Lisbon', 'Europe/Zurich', 'UTC') as $zone) {
@@ -198,6 +233,33 @@ function runScenarioProcess($scenarioName)
 		class DoliDB
 		{
 			public $scenario;
+			public $fixture;
+
+			// Run real source, conflict, replacement and insertion SQL against disposable tables.
+			private function seedGroups()
+			{
+				$db = new PDO('sqlite::memory:');
+				$this->fixture = $db;
+				$db->exec("CREATE TABLE llx_usergroup_user(entity, fk_usergroup, fk_user);
+					INSERT INTO llx_usergroup_user VALUES (1,7,101),(1,8,102),(1,7,102),(2,7,103),(1,9,104),(0,7,105),(1,7,106);
+					CREATE TABLE llx_dolizsynch_shift(rowid INTEGER PRIMARY KEY, entity, fk_user, fk_task, label, date_start, date_end, color, note, created_by);
+					CREATE TABLE llx_dolizsynch_dayoff(rowid INTEGER PRIMARY KEY, entity, fk_user, date_dayoff, is_recurring, description, is_lock, date_creation, fk_user_creat);
+					CREATE TABLE llx_dolizsynch_leave(entity, fk_user, date_start, date_end, halfday, minutes_total, day_change_hour);
+					CREATE TABLE llx_dolizsynch_schedule_log(entity, action, object_type, object_id, fk_user_actor, fk_user_target, context);");
+				foreach (array(101,102,103,104,105,106,107) as $id) {
+					$entity = $id === 106 ? 2 : 1;
+					$db->exec("INSERT INTO llx_dolizsynch_shift(entity,fk_user,label,date_start,date_end)
+						VALUES ($entity,$id,'Test','2026-03-02 09:00:00','2026-03-02 12:00:00')");
+					if ($id !== 102) {
+						$db->exec("INSERT INTO llx_dolizsynch_dayoff(entity,fk_user,date_dayoff,is_recurring) VALUES ($entity,$id,'2026-03-03',0)");
+					}
+					if (($id >= 103 && $id <= 106) || ($id === 101 && $this->scenario['request']['copy_mode'] === 'replace')) {
+						$db->exec("INSERT INTO llx_dolizsynch_shift(entity,fk_user,date_start) VALUES ($entity,$id,'2026-03-13 09:00:00');
+							INSERT INTO llx_dolizsynch_dayoff(entity,fk_user,date_dayoff,is_recurring) VALUES ($entity,$id,'2026-03-13',0)");
+					}
+				}
+			}
+
 			public $queries = array();
 			public $lastError = '';
 			public $inTransaction = false;
@@ -207,6 +269,7 @@ function runScenarioProcess($scenarioName)
 			public function __construct(array $scenario)
 			{
 				$this->scenario = $scenario;
+				if (!empty($scenario['fixture'])) $this->seedGroups();
 			}
 
 			public function query($sql)
@@ -221,6 +284,18 @@ function runScenarioProcess($scenarioName)
 				if (stripos($trimmed, "SHOW COLUMNS FROM " . MAIN_DB_PREFIX . "dolizsynch_dayoff LIKE 'entity'") === 0) {
 					$rows = !empty($this->scenario['has_dayoff_entity']) ? array(array('Field' => 'entity')) : array();
 					return new CopyWeekFakeResult($rows, 0);
+				}
+				if ($this->fixture && stripos($trimmed, 'SHOW ') !== 0) {
+					if ($this->scenario['fixture'] === 'group_lookup_failed' && strpos($sql, 'usergroup_user') !== false) return false;
+					// SQLite has no FOR UPDATE. Simulate a removal between planning and locking.
+					if ($this->scenario['fixture'] === 'group_removed' && strpos($sql, 'FOR UPDATE') !== false) {
+						$this->fixture->exec('DELETE FROM llx_usergroup_user WHERE fk_user = 101');
+					}
+					$stmt = $this->fixture->query(str_replace(' FOR UPDATE', '', $sql));
+					return new CopyWeekFakeResult($stmt->columnCount() ? $stmt->fetchAll(PDO::FETCH_ASSOC) : array(), $stmt->rowCount());
+				}
+				if (strpos($trimmed, 'FROM llx_usergroup_user') !== false) {
+					return new CopyWeekFakeResult(array(array('fk_user'=>101), array('fk_user'=>102)), 0);
 				}
 				if (stripos($trimmed, "SELECT rowid, fk_user, fk_task, label, date_start, date_end, color, note FROM ") === 0) {
 					return new CopyWeekFakeResult($this->scenario['source_shifts'], 0);
@@ -365,6 +440,9 @@ function runScenarioProcess($scenarioName)
 			return isset($COPY_WEEK_TEST_REQUEST[$key]) ? $COPY_WEEK_TEST_REQUEST[$key] : '';
 		}
 	}
+	if (!function_exists('GETPOSTISSET')) {
+		function GETPOSTISSET($key) { return isset($GLOBALS['COPY_WEEK_TEST_REQUEST'][$key]); }
+	}
 	if (!function_exists('dol_stringtotime')) {
 		function dol_stringtotime($value)
 		{
@@ -413,12 +491,14 @@ function runScenarioProcess($scenarioName)
 	if (!function_exists('getDolGlobalString')) {
 		function getDolGlobalString($key, $default = '')
 		{
+			if ($key === 'DOLIZSYNCH_SHIFT_EMPLOYEE_GROUPS') return $GLOBALS['db']->scenario['groups'] ?? '7,8';
 			return $default;
 		}
 	}
 	if (!function_exists('getDolGlobalInt')) {
 		function getDolGlobalInt($key, $default = 0)
 		{
+			if ($key === 'DOLIZSYNCH_SHIFT_EMPLOYEE_GROUP') return $GLOBALS['db']->scenario['legacy'] ?? 0;
 			return (int) $default;
 		}
 	}
@@ -455,6 +535,10 @@ function runScenarioProcess($scenarioName)
 				'committed' => (bool) $db->committed,
 				'rolled_back' => (bool) $db->rolledBack,
 			);
+			if ($db->fixture) {
+				$meta['target_shifts'] = $db->fixture->query("SELECT fk_user FROM llx_dolizsynch_shift WHERE date_start >= '2026-03-09' ORDER BY fk_user")->fetchAll(PDO::FETCH_COLUMN);
+				$meta['target_dayoffs'] = $db->fixture->query("SELECT fk_user FROM llx_dolizsynch_dayoff WHERE date_dayoff >= '2026-03-09' ORDER BY fk_user")->fetchAll(PDO::FETCH_COLUMN);
+			}
 			file_put_contents($metaFile, json_encode($meta));
 		});
 	}
@@ -481,6 +565,19 @@ function buildScenarioConfig($name)
 		'delete_shifts_affected' => 0,
 		'delete_dayoffs_affected' => 0,
 	);
+
+	if (strpos($name, 'group_') === 0) {
+		$base['fixture'] = $name;
+		$base['request']['copy_mode'] = in_array($name, array('group_merge', 'group_legacy'), true) ? 'merge' : 'replace';
+		$base['request']['force_user_ids'] = '107';
+		if ($name === 'group_employee') $base['request']['employee_id'] = 102;
+		if ($name === 'group_no_members') $base['groups'] = '99';
+		if ($name === 'group_outsider') $base['request']['employee_id'] = 107;
+		if ($name === 'group_invalid_employee') $base['request']['employee_id'] = -1;
+		if ($name === 'group_legacy' || $name === 'group_unconfigured') $base['groups'] = '';
+		if ($name === 'group_legacy') $base['legacy'] = 8;
+		return $base;
+	}
 
 	if (strpos($name, 'dst_') === 0) {
 		$parts = explode('_', substr($name, 4));
