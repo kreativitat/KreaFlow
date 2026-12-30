@@ -239,13 +239,25 @@
 }
 
 /* Annual report shares the monthly list hierarchy without changing employee controls. */
-.vacations-container.vacations-annual { margin: 4px 0; padding: 0; border: 0; border-radius: 0; background: transparent; max-width: 100%; min-width: 0; overflow-x: hidden; font-family: inherit; }
+.vacations-container.vacations-annual { margin: 4px 0; padding: 0; border: 0; border-radius: 0; background: transparent; max-width: 100%; min-width: 0; overflow-x: clip; font-family: inherit; }
 .vacations-annual .vacations-header { margin: 0 0 6px; flex-wrap: wrap; gap: 16px; }
 .vacations-annual .vacations-header h2 { font-size: 22px; line-height: 1.35; letter-spacing: -.3px; }
 .vacations-annual .vacations-company { margin: 0 0 24px; font-size: 13px; }
 .vacations-annual .vacations-filters, .vacations-annual .vacations-filters form { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .vacations-annual .vacations-print-btn { margin: 0; }
 .vacations-annual .vacations-table tbody th { padding: 0; border: 0; }
+.vacations-annual .vacations-table thead + tbody th { border-top: 10px solid #fff; }
+@media screen {
+ .vacations-annual .vacations-table thead.sticky {
+  position: sticky;
+  z-index: 2;
+  background: #f3f5f6;
+  box-shadow: 0 2px 4px rgba(38, 61, 54, .12);
+ }
+}
+@media print {
+ .vacations-annual .vacations-table thead.sticky { position: static; }
+}
 .vacations-annual .vacations-table tbody + tbody th { border-top: 20px solid #fff; }
 .vacations-annual .vacations-table thead th { padding: 0; }
 .vacations-annual .vacations-table thead a { display: block; padding: 12px; color: inherit; font-weight: 600; }
