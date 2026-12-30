@@ -26,53 +26,48 @@ require_once DOL_DOCUMENT_ROOT . '/product/class/product.class.php';
 $langs->loadLangs(array('products', 'dolizsynch@kreaflow'));
 
 $id = GETPOST('id', 'int');
-if (empty($id)) {
+$store = getDolGlobalInt('ZS_API_STORE');
+if ($id <= 0 || $store <= 0 || empty($conf->entity) || !isModEnabled('dolizsynch') || !empty($user->socid)) {
 	accessforbidden();
 }
 
 $product = new Product($db);
-if ($product->fetch($id) <= 0) {
+if ($product->fetch($id) <= 0 || !in_array((int) $product->entity, array_map('intval', explode(',', getEntity('product'))), true)) {
 	accessforbidden();
 }
 
-// Load stored menu from zsproduct by fk_product or codigo
+$feature = (int) $product->type === 1 ? 'service' : 'produit';
+restrictedArea($user, $feature, $product->id, 'product&product', '', '');
+
+// The product can be shared. Its menu and families belong to the requested company and store.
+$scope = 'entity = '.((int) $conf->entity).' AND loja_zs = '.((int) $store);
 $menuJson = '[]';
 $sql = "SELECT niveismenu FROM " . MAIN_DB_PREFIX . "dolizsynch_zsproduct";
-$sql .= " WHERE fk_product = " . ((int) $product->id);
+$sql .= " WHERE fk_product = " . ((int) $product->id) . " AND " . $scope;
 $sql .= " ORDER BY rowid DESC " . $db->plimit(1);
 $res = $db->query($sql);
-if ($res && ($obj = $db->fetch_object($res))) {
-	if (!empty($obj->niveismenu)) {
-		$menuJson = $obj->niveismenu;
-	}
+if (!$res) {
+	dol_print_error($db);
+	exit;
 }
-
-// Fallback by codigo/ref if fk_product not found
-if ($menuJson === '[]') {
-	$code = $db->escape($product->ref);
-	$sql = "SELECT niveismenu FROM " . MAIN_DB_PREFIX . "dolizsynch_zsproduct";
-	$sql .= " WHERE codigo = '" . $code . "'";
-	$sql .= " ORDER BY rowid DESC " . $db->plimit(1);
-	$res = $db->query($sql);
-	if ($res && ($obj = $db->fetch_object($res))) {
-		if (!empty($obj->niveismenu)) {
-			$menuJson = $obj->niveismenu;
-		}
-	}
+if (($obj = $db->fetch_object($res)) && !empty($obj->niveismenu)) {
+	$menuJson = $obj->niveismenu;
 }
+$db->free($res);
 
-// Family options for dropdown (current store if available)
 $familyOptions = array();
 $sqlFamilies = "SELECT family_id, family_name, subfamily_id, subfamily_name FROM " . MAIN_DB_PREFIX . "dolizsynch_zsfamily";
-$sqlFamilies .= " ORDER BY family_name ASC, subfamily_name ASC";
+$sqlFamilies .= " WHERE " . $scope . " ORDER BY family_name ASC, subfamily_name ASC";
 $resFam = $db->query($sqlFamilies);
-$zapiOptionsFamilies = array(); // keep for legacy reference
-if ($resFam) {
-	while ($obj = $db->fetch_object($resFam)) {
-		$label = ($obj->subfamily_name == '-' || $obj->subfamily_name == '') ? $obj->family_name : $obj->family_name . ' >> ' . $obj->subfamily_name;
-		$familyOptions[] = array('value' => $obj->family_id . '_' . $obj->subfamily_id, 'label' => $label);
-	}
+if (!$resFam) {
+	dol_print_error($db);
+	exit;
 }
+while ($obj = $db->fetch_object($resFam)) {
+	$label = ($obj->subfamily_name == '-' || $obj->subfamily_name == '') ? $obj->family_name : $obj->family_name . ' >> ' . $obj->subfamily_name;
+	$familyOptions[] = array('value' => $obj->family_id . '_' . $obj->subfamily_id, 'label' => $label);
+}
+$db->free($resFam);
 
 llxHeader('', 'KreaFlow - Menu Builder (Tab extract)');
 ?>

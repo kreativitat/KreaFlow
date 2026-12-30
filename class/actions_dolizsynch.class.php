@@ -3657,7 +3657,7 @@ class ActionsDoliZSynch
 					// External builder shortcut (opens standalone page)
 					$this->resprints .= '<tr><td class="tdtop">' . dol_escape_htmltag($langs->trans("DoliZSynchProductMenu")) . '</td><td colspan="3">';
 					$this->resprints .= '<input type="hidden" name="DOLIZSYNCH_ZS_NIVEISMENU" id="DOLIZSYNCH_ZS_NIVEISMENU" value="' . dol_escape_htmltag($menuJsonForField) . '">';
-					$this->resprints .= '<div style="margin-bottom:6px;"><a class="button smallpaddingimp" target="_blank" href="' . dol_buildpath('/custom/kreaflow/test/product_tab_menu_builder.php', 1) . '?id=' . (int) $object->id . '">' . $langs->trans("Open") . ' builder</a> <span class="opacitymedium">Abre o builder completo noutra página.</span></div>';
+					$this->resprints .= '<div style="margin-bottom:6px;"><a class="button smallpaddingimp" target="_blank" href="' . dol_buildpath('/kreaflow/tools/product_tab_menu_builder.php', 1) . '?id=' . (int) $object->id . '">' . $langs->trans("Open") . ' builder</a> <span class="opacitymedium">Abre o builder completo noutra página.</span></div>';
 					$this->resprints .= '<div id="dzs-menu-builder"></div>';
 					$this->resprints .= '<div style="margin-top:6px; display:flex; gap:8px; align-items:center;">';
 					$this->resprints .= '<button type="button" class="button smallpaddingimp" id="dzs-menu-add-level">' . $langs->trans("Add") . ' nível</button>';
