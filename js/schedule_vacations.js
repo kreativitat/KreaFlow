@@ -8,17 +8,6 @@ document.addEventListener('DOMContentLoaded', () => {
 	const table = document.querySelector('.vacations-annual .vacations-table');
 	if (!form || !table?.tHead || !table.querySelector("[data-period-sort]")) return;
 
-	const menu = document.querySelector('.side-nav-vert');
-	if (menu) {
-		const updateOffset = () => {
-			const pinned = ['sticky', 'fixed'].includes(getComputedStyle(menu).position);
-			table.tHead.style.top = pinned ? menu.getBoundingClientRect().height + 'px' : '0px';
-		};
-		updateOffset();
-		if (window.ResizeObserver) new ResizeObserver(updateOffset).observe(menu);
-		window.addEventListener('resize', updateOffset);
-	}
-
 	// Keep the server links for new tabs and for browsers without scripting.
 	const links = [...table.tHead.querySelectorAll('a')];
 	links.forEach((link, column) => {
