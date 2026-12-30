@@ -1545,6 +1545,34 @@ class ZSShiftplannerActions
 		exit;
 	}
 
+	/**
+	 * Use current group assignments only. A one-week display exception is not membership.
+	 * Return null on a failed lookup so a database error cannot become an empty replacement.
+	 */
+	private static function weekCopyMembers(DoliDB $db, $entityId, array $groupIds, $employeeId, $lock = false)
+	{
+		$sql = "SELECT fk_user FROM " . MAIN_DB_PREFIX . "usergroup_user";
+		$sql .= " WHERE entity = " . (int) $entityId;
+		$sql .= " AND fk_usergroup IN (" . implode(',', $groupIds) . ")";
+		if ($employeeId > 0) {
+			$sql .= " AND fk_user = " . (int) $employeeId;
+		}
+		$sql .= " ORDER BY fk_user" . ($lock ? " FOR UPDATE" : "");
+		$res = $db->query($sql);
+		if (!$res) {
+			return null;
+		}
+		$members = array();
+		while ($row = $db->fetch_object($res)) {
+			$id = (int) $row->fk_user;
+			if ($id > 0) {
+				$members[$id] = $id;
+			}
+		}
+		$db->free($res);
+		return $members;
+	}
+
 	public static function copyWeek(DoliDB $db, $shiftTable, $taskTable, User $user)
 	{
 		global $conf;
@@ -1565,7 +1593,11 @@ class ZSShiftplannerActions
 			echo json_encode(array('error' => 'Modo de cópia inválido'));
 			exit;
 		}
-		$employeeFilterSql = $employeeId > 0 ? " AND fk_user = " . $employeeId : "";
+		if (GETPOSTISSET('employee_id') && $employeeId <= 0) {
+			http_response_code(400);
+			echo json_encode(array('error' => 'Funcionário inválido.'));
+			exit;
+		}
 
 		$sourceMonday = self::shiftplannerNormalizeWeekDate($sourceWeek);
 		$targetMonday = self::shiftplannerNormalizeWeekDate($targetWeek);
@@ -1606,6 +1638,27 @@ class ZSShiftplannerActions
 		$targetEndDate = gmdate('Y-m-d', $targetEndTs - 1);
 		$dayoffTable = MAIN_DB_PREFIX . 'dolizsynch_dayoff';
 		$entityId = (int) $conf->entity;
+		$groupIds = self::shiftplannerGetEmployeeGroupIds();
+		if ($entityId <= 0 || empty($groupIds)) {
+			http_response_code(409);
+			echo json_encode(array('error' => 'Configure os grupos de funcionários do horário antes de copiar a semana.'));
+			exit;
+		}
+		$members = self::weekCopyMembers($db, $entityId, $groupIds, $employeeId);
+		if ($members === null) {
+			http_response_code(500);
+			echo json_encode(array('error' => 'Não foi possível verificar os grupos do horário.'));
+			exit;
+		}
+		if (!$members || ($employeeId > 0 && !isset($members[$employeeId]))) {
+			http_response_code(409);
+			echo json_encode(array('error' => $employeeId > 0
+				? 'O funcionário não pertence aos grupos do horário.'
+				: 'Os grupos do horário não têm funcionários.'));
+			exit;
+		}
+		// Replace may clear an eligible employee's empty week, but must never clear other employees.
+		$employeeFilterSql = $employeeId > 0 ? " AND fk_user = " . $employeeId : " AND fk_user IN (" . implode(',', $members) . ")";
 		$hasShiftStatus = self::shiftplannerTableHasColumn($db, $shiftTable, 'shift_status');
 
 		$sql = "SELECT rowid, fk_user, fk_task, label, date_start, date_end, color, note";
@@ -1644,9 +1697,7 @@ class ZSShiftplannerActions
 		$dayoffSql .= " WHERE is_recurring = 0";
 		$dayoffSql .= " AND date_dayoff >= '" . $db->escape($sourceStartDate) . "'";
 		$dayoffSql .= " AND date_dayoff <= '" . $db->escape($sourceEndDate) . "'";
-		if ($employeeId > 0) {
-			$dayoffSql .= " AND fk_user = " . $employeeId;
-		}
+		$dayoffSql .= $employeeFilterSql;
 		if ($hasDayoffEntity) {
 			$dayoffSql .= " AND entity = " . $entityId;
 		}
@@ -1970,8 +2021,23 @@ class ZSShiftplannerActions
 			$plannedDayoffCandidates[] = $candidate;
 		}
 
-		$db->begin();
+		if (!$db->begin()) {
+			http_response_code(500);
+			echo json_encode(array('error' => 'Não foi possível iniciar a cópia da semana.'));
+			exit;
+		}
 		try {
+			// Keep the plan and the writes on the same roster, even if a membership changed during conflict checks.
+			$lockedMembers = self::weekCopyMembers($db, $entityId, $groupIds, $employeeId, true);
+			if ($lockedMembers === null) {
+				throw new Exception('Não foi possível verificar os grupos do horário.');
+			}
+			if ($lockedMembers !== $members) {
+				$db->rollback();
+				http_response_code(409);
+				echo json_encode(array('error' => 'Os grupos do horário foram alterados. Atualize a página e tente novamente.'));
+				exit;
+			}
 			$deletedShifts = 0;
 			$deletedDayoffs = 0;
 			if ($copyMode === 'replace') {
@@ -1979,9 +2045,7 @@ class ZSShiftplannerActions
 				$sqlDeleteShifts .= " WHERE date_start >= '" . $db->escape($targetStartSql) . "'";
 				$sqlDeleteShifts .= " AND date_start < '" . $db->escape($targetEndSql) . "'";
 				$sqlDeleteShifts .= " AND entity = " . $entityId;
-				if ($employeeId > 0) {
-					$sqlDeleteShifts .= " AND fk_user = " . $employeeId;
-				}
+				$sqlDeleteShifts .= $employeeFilterSql;
 				$resDeleteShifts = $db->query($sqlDeleteShifts);
 				if (!$resDeleteShifts) {
 					throw new Exception($db->lasterror());
@@ -1995,9 +2059,7 @@ class ZSShiftplannerActions
 				$sqlDeleteDayoffs .= " WHERE is_recurring = 0";
 				$sqlDeleteDayoffs .= " AND date_dayoff >= '" . $db->escape($targetStartDate) . "'";
 				$sqlDeleteDayoffs .= " AND date_dayoff <= '" . $db->escape($targetEndDate) . "'";
-				if ($employeeId > 0) {
-					$sqlDeleteDayoffs .= " AND fk_user = " . $employeeId;
-				}
+				$sqlDeleteDayoffs .= $employeeFilterSql;
 				if ($hasDayoffEntity) {
 					$sqlDeleteDayoffs .= " AND entity = " . $entityId;
 				}
@@ -2076,7 +2138,9 @@ class ZSShiftplannerActions
 				$insertedDayoffs++;
 			}
 
-			$db->commit();
+			if (!$db->commit()) {
+				throw new Exception('Não foi possível concluir a cópia da semana.');
+			}
 			$skippedConflicts = array();
 			foreach ($skippedConflictCounts as $type => $count) {
 				if ((int) $count > 0) {

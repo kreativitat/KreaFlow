@@ -7,6 +7,14 @@ the same calendar mapping. Host timezone, browser timezone and the offset at the
 moment of copying must not alter the stored hours. Existing merge/replace,
 employee, company and leave-conflict rules still apply.
 
+Copy Week uses current membership in any configured timetable group of the
+active company, including the legacy single-group setting. A weekly display
+exception does not grant membership. The same rule covers individual copies,
+non-recurring days off and the destination rows cleared by Replace. An empty
+source can still clear eligible rows in Replace mode. No configured group or
+no matching membership stops the copy. A membership change during conflict
+checks cancels the operation before any schedule writes.
+
 Actual ZoneSoft punches retain their source local timestamps. Import lookback
 starts at Lisbon midnight on the configured earlier calendar day, covering the
 whole 23-hour or 25-hour day instead of subtracting fixed 24-hour periods.
