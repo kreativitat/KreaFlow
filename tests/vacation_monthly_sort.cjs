@@ -35,7 +35,7 @@ const columnInput = { value: '2' }, directionInput = { value: 'asc' };
 let currentUrl;
 function boot(href = 'https://example.invalid/report.php?year=2026&idmenu=7#report', empty = false) {
     currentUrl = href;
-    vm.runInNewContext(fs.readFileSync(require.resolve('../scripts/vacation_monthly.js'), 'utf8'), {
+    vm.runInNewContext(fs.readFileSync(require.resolve('../js/vacation_monthly.js'), 'utf8'), {
         Intl, URL, document: { documentElement: { lang: 'pt-PT' }, getElementById: id => ({
             'vacations-monthly-print-order': printOrder,
             'vacations-monthly-sort-column': columnInput,

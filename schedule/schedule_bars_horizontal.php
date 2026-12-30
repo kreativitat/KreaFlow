@@ -268,9 +268,9 @@ window.SHIFT_INIT_WEEK = '<?php echo dol_escape_js($requestedDay); ?>';
 		<?php echo !empty($user->rights->dolizsynch->shift->manage_tasks) ? 'true' : 'false'; ?>;
 </script>
 <?php
-$scheduleJsPathHorizontal = __DIR__ . '/../scripts/schedule_horizontal.js';
+$scheduleJsPathHorizontal = __DIR__ . '/../js/schedule_horizontal.js';
 $scheduleJsVersionHorizontal = @filemtime($scheduleJsPathHorizontal);
-$scheduleJsUrlHorizontal = dol_buildpath('/kreaflow/scripts/schedule_horizontal.js', 1);
+$scheduleJsUrlHorizontal = dol_buildpath('/kreaflow/js/schedule_horizontal.js', 1);
 if ($scheduleJsVersionHorizontal) {
 	$scheduleJsUrlHorizontal .= '?v=' . $scheduleJsVersionHorizontal;
 }

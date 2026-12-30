@@ -520,9 +520,9 @@ window.SCHEDULE_PRINT_URL = '<?php echo dol_escape_js(dol_buildpath('/kreaflow/s
 	window.SHIFT_CONTRACT_HOURS_SOURCE = '<?php echo dol_escape_js($contractedHoursSource); ?>';
 </script>
 <?php
-$scheduleJsPath = __DIR__ . '/../scripts/schedule.js';
+$scheduleJsPath = __DIR__ . '/../js/schedule.js';
 $scheduleJsVersion = @filemtime($scheduleJsPath);
-$scheduleJsUrl = dol_buildpath('/kreaflow/scripts/schedule.js', 1);
+$scheduleJsUrl = dol_buildpath('/kreaflow/js/schedule.js', 1);
 if ($scheduleJsVersion) {
 	$scheduleJsUrl .= '?v=' . $scheduleJsVersion;
 }

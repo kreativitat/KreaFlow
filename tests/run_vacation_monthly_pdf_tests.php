@@ -70,5 +70,7 @@ checkMonthlyPdf(preg_match_all('/\/Type\s*\/Page\b/', $emptyBytes)===1 && $langs
 $template=file_get_contents(__DIR__.'/../tpl/vacation_monthly.tpl.php');
 checkMonthlyPdf(strpos($template,'zsvacations_monthly_print.php')!==false,'Print action targets dedicated export');
 checkMonthlyPdf(strpos($template,'<form method="post" action=')!==false && strpos($template,'name="token"')!==false,'Print order uses POST with native CSRF token instead of a large URL');
-checkMonthlyPdf(strpos(file_get_contents(__DIR__.'/../scripts/vacation_monthly.js'),'window.print')===false,'Do not print browser interface');
+$script = file_get_contents(__DIR__.'/../js/vacation_monthly.js');
+checkMonthlyPdf(is_string($script) && $script !== '', 'Monthly vacation JavaScript is available');
+checkMonthlyPdf(strpos($script,'window.print')===false,'Do not print browser interface');
 print 'Monthly vacation PDF checks passed; fixture pages='.$pages.PHP_EOL;
