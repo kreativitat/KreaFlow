@@ -26,7 +26,7 @@ try {
 }
 $pageTitle = $langs->trans('VacationMonthlyTitle', $selectedYear);
 $styles = '/kreaflow/css/vacation_monthly.css?v=' . filemtime(__DIR__ . '/../css/vacation_monthly.css');
-$script = '/kreaflow/scripts/vacation_monthly.js?v=' . filemtime(__DIR__ . '/../scripts/vacation_monthly.js');
+$script = '/kreaflow/js/vacation_monthly.js?v=' . filemtime(__DIR__ . '/../js/vacation_monthly.js');
 llxHeader('', $pageTitle, '', '', 0, 0, array($script), array($styles));
 require __DIR__ . '/../tpl/vacation_monthly.tpl.php';
 llxFooter();
