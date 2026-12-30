@@ -89,7 +89,7 @@ class ZSInvoiceProperties
             }
             return;
         }
-        $result = $extra->addExtraField('zs_sale_properties', 'ZSSaleProperties', 'text', 105, '', 'facture', 0, 0, '', '', 0, '', '0', '', '', '0', 'dolizsynch@kreaflow', '1', 0, 0);
+        $result = $extra->addExtraField('zs_sale_properties', 'ZSSaleProperties', 'text', 105, '', 'facture', 0, 0, '', '', 0, '', '0', '', '', '0', 'dolizsynch@kreaflow', 'isModEnabled("kreaflow")', 0, 0);
         if ($result < 0) {
             throw new RuntimeException('Unable to create sale-property invoice extrafield.');
         }

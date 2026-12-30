@@ -538,7 +538,7 @@ class ZSProductSynch
                 '',
                 '',
                 'kreaproducts@kreaproducts',
-                '1'
+                'isModEnabled("kreaproducts")'
             );
             $extrafields->updateExtraField(
                 self::KREA_ALIAS_EXTRAFIELD,
@@ -558,7 +558,7 @@ class ZSProductSynch
                 '',
                 '',
                 'kreaproducts@kreaproducts',
-                '1'
+                'isModEnabled("kreaproducts")'
             );
 
             $res = $this->db->DDLDescTable(MAIN_DB_PREFIX . 'product_extrafields', self::KREA_ALIAS_EXTRAFIELD);
