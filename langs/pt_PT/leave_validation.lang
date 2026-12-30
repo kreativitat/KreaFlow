@@ -1,0 +1,8 @@
+LeaveInvalidPeriod=Verifique as datas e a duração da ausência.
+LeaveInvalidScope=Não é possível guardar esta ausência para o funcionário, o tipo ou a empresa selecionados.
+LeaveVacationOverlap=Já existem férias neste período (LV%s). Escolha outras datas ou altere o registo existente.
+LeaveShiftChanged=O turno foi alterado. Atualize o horário antes de tentar novamente.
+LeaveSaveFailed=Não foi possível confirmar a gravação. Verifique a lista de ausências antes de voltar a tentar.
+LeaveDateMismatch=A data apresentada não corresponde à seleção. Volte a selecionar a data antes de guardar.
+LeaveConfirmRange=Confirme o período de %s a %s (%s dias seguidos).
+LeaveDeletePeriod=Eliminar o registo %s de %s a %s?

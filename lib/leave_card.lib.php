@@ -13,7 +13,32 @@ function kreaflow_leave_card_timestamp($prefix, $hour, $minute = 0)
 		return 0;
 	}
 
-	return dol_mktime($hour, $minute, 0, $month, $day, $year, 'tzserver');
+	$timestamp = dol_mktime($hour, $minute, 0, $month, $day, $year, 'tzserver');
+	// A nonexistent wall-clock time must not silently roll forward at DST.
+	return $timestamp && date('Y-m-d H:i', $timestamp) === sprintf('%04d-%02d-%02d %02d:%02d', $year, $month, $day, $hour, $minute)
+		? $timestamp : 0;
+}
+
+/** Native popup inputs submit both text and components. Combo selectors submit only components. */
+function kreaflow_leave_card_matches_date($prefix, $timestamp)
+{
+	global $langs, $conf;
+
+	if (!isset($_POST[$prefix])) {
+		return empty($conf->use_javascript_ajax) || getDolGlobalString('MAIN_POPUP_CALENDAR') === 'none';
+	}
+	$visible = trim((string) GETPOST($prefix, 'alphanohtml', 2));
+	$format = $langs->transnoentitiesnoconv('FormatDateShortInput');
+	$formats = array($format, '%Y-%m-%d');
+	if (!empty($conf->dol_optimize_smallscreen)) {
+		$formats[] = str_replace('%Y', '%y', $format);
+	}
+	foreach ($formats as $candidate) {
+		if ($visible === dol_print_date($timestamp, $candidate, 'tzserver')) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /** Convert the planner's exclusive day boundary back to the last selected date.
@@ -57,7 +82,18 @@ function kreaflow_leave_card_apply_period($object, $mode, $cutoff)
 	if (!$object->date_start || !$object->date_end) {
 		return 'ErrorWrongDate';
 	}
-	if ($object->date_end < $object->date_start) {
+	$matchesStart = kreaflow_leave_card_matches_date('date_start', $object->date_start);
+	$matchesEnd = $mode !== 0 || kreaflow_leave_card_matches_date('date_end', $object->date_end);
+	if (!$matchesStart || !$matchesEnd) {
+		// Blank a disputed field on redisplay so a second click cannot save a stale value.
+		if (!$matchesStart) $object->date_start = 0;
+		if (!$matchesEnd) $object->date_end = 0;
+		return 'LeaveDateMismatch';
+	}
+	if ($mode === 3 && $object->minutes_total <= 0) {
+		return 'LeaveInvalidPeriod';
+	}
+	if ($object->date_end < $object->date_start || ($mode === 2 && $object->date_end === $object->date_start)) {
 		return $mode === 2 ? 'ErrorEndTimeMustBeGreaterThanStartTime' : 'ErrorEndDateCP';
 	}
 	if ($mode >= 2 && date('Y-m-d', $object->date_start) !== date('Y-m-d', $object->date_end)) {

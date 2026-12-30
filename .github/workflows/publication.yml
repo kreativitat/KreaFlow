@@ -82,6 +82,36 @@ jobs:
             /tmp/monthly-vacation-fixture.pdf
             /tmp/monthly-vacation-fixture.html
           retention-days: 7
+  leave-writes:
+    name: Concurrent vacation saves
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: Dolibarr/dolibarr
+          ref: 7e927764767343334aaa067ca5ec054cfea0a26b
+          path: dolibarr
+          persist-credentials: false
+      - name: Exercise independent InnoDB transactions
+        run: |
+          set -euo pipefail
+          export MARIADB_PASSWORD
+          MARIADB_PASSWORD="$(openssl rand -hex 24)"
+          docker run -d --rm --name leave-db -p 127.0.0.1::3306 \
+            -e MARIADB_DATABASE=vacation_test -e MARIADB_USER=leave_test \
+            -e MARIADB_RANDOM_ROOT_PASSWORD=1 -e MARIADB_PASSWORD mariadb:11.4.13
+          trap 'docker stop leave-db' EXIT
+          for i in {1..60}; do
+            if docker exec leave-db healthcheck.sh --connect --innodb_initialized; then break; fi
+            sleep 1
+          done
+          export LEAVE_TEST_PORT
+          LEAVE_TEST_PORT="$(docker port leave-db 3306/tcp | cut -d: -f2)"
+          DOLIBARR_TEST_ROOT="$PWD/dolibarr/htdocs" php tests/run_leave_writer_mariadb.php
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest

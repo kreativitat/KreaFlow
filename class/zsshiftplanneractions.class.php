@@ -20,6 +20,7 @@
  * This is a temporary class to allow gradual removal of global functions.
  */
 require_once __DIR__ . '/../lib/shiftplanner.lib.php';
+require_once __DIR__ . '/KreaFlowLeaveWriter.class.php';
 
 class ZSShiftplannerActions
 {
@@ -2559,6 +2560,20 @@ class ZSShiftplannerActions
 		exit;
 	}
 
+	private static function saveLeavePeriod($db, $user, $userId, $typeId, $startSql, $endSql, $halfday, $minutes, $description, $cutoff, $id = 0, $shift = null)
+	{
+		try {
+			return KreaFlowLeaveWriter::save($db, $user, array(
+				'fk_user' => $userId, 'fk_type' => $typeId, 'date_start' => $startSql, 'date_end' => $endSql,
+				'halfday' => $halfday, 'minutes_total' => $minutes, 'description' => $description, 'day_change_hour' => $cutoff,
+			), $id, $shift);
+		} catch (Throwable $e) {
+			http_response_code($e instanceof DomainException ? $e->getCode() : 500);
+			echo json_encode(array('error' => KreaFlowLeaveWriter::message($e)));
+			exit;
+		}
+	}
+
 	public static function convertShiftToLeave(DoliDB $db, $shiftTable, $leaveTable, User $user)
 	{
 		global $conf;
@@ -2626,43 +2641,8 @@ class ZSShiftplannerActions
 			$description = trim((string) ($currentShift->note ?? ''));
 		}
 
-		$db->begin();
-
-		$sqlInsert = "INSERT INTO " . $leaveTable . " (fk_user, fk_type, date_start, date_end, halfday, minutes_total, description, day_change_hour, created_by, fk_user_modif, entity)";
-		$sqlInsert .= " VALUES (";
-		$sqlInsert .= (int) $userId . ", ";
-		$sqlInsert .= (int) $typeId . ", ";
-		$sqlInsert .= "'" . $db->escape($startSql) . "', ";
-		$sqlInsert .= "'" . $db->escape($endSql) . "', ";
-		$sqlInsert .= (int) $halfdayValue . ", ";
-		$sqlInsert .= "0, ";
-		$sqlInsert .= ($description !== '' ? "'" . $db->escape($description) . "'" : "NULL") . ", ";
-		$sqlInsert .= (int) $dayChangeHour . ", ";
-		$sqlInsert .= (int) $user->id . ", ";
-		$sqlInsert .= (int) $user->id . ", ";
-		$sqlInsert .= (int) $conf->entity;
-		$sqlInsert .= ")";
-
-		if (!$db->query($sqlInsert)) {
-			$db->rollback();
-			http_response_code(500);
-			echo json_encode(array('error' => 'Database error', 'details' => $db->lasterror()));
-			exit;
-		}
-
-		$leaveId = $db->last_insert_id($leaveTable, 'rowid');
-
-		$sqlDelete = "DELETE FROM " . $shiftTable;
-		$sqlDelete .= " WHERE rowid = " . (int) $shiftId;
-		$sqlDelete .= " AND entity = " . (int) $conf->entity;
-		if (!$db->query($sqlDelete)) {
-			$db->rollback();
-			http_response_code(500);
-			echo json_encode(array('error' => 'Unable to delete shift', 'details' => $db->lasterror()));
-			exit;
-		}
-
-		$db->commit();
+		$leaveId = self::saveLeavePeriod($db, $user, $userId, $typeId, $startSql, $endSql,
+			$halfdayValue, 0, $description, $dayChangeHour, 0, $currentShift);
 
 		$logContext = array(
 			'shift_id' => (int) $shiftId,
@@ -2902,6 +2882,17 @@ class ZSShiftplannerActions
 		}
 
 		$userId = GETPOST('user_id', 'int');
+		$sourceShift = null;
+		$sourceId = GETPOSTINT('convert_shift_id', 2);
+		if ($sourceId) {
+			$sourceShift = self::shiftplannerFetchShift($db, $shiftTable, $sourceId);
+			if (empty($user->rights->dolizsynch->shift->delete) || !$sourceShift
+				|| (int) $sourceShift->entity !== (int) $conf->entity || (int) $sourceShift->fk_user !== (int) $userId) {
+				http_response_code(403);
+				echo json_encode(array('error' => 'Forbidden'));
+				exit;
+			}
+		}
 		$typeId = GETPOST('leave_type', 'int');
 		$startValue = trim((string) GETPOST('leave_start', 'alphanohtml'));
 		$endValue = trim((string) GETPOST('leave_end', 'alphanohtml'));
@@ -2914,7 +2905,13 @@ class ZSShiftplannerActions
 		$isHoursLeave = ($halfdayMode === 'hours');
 		$isMinutesLeave = ($halfdayMode === 'minutes');
 		$isHalfday = ($halfdayMode === 'halfday');
-		$isPartialRequest = $isHoursLeave || $isMinutesLeave || $isHalfday || ($halfdayRaw !== '' && $halfdayRaw !== '0');
+		$isPartialRequest = $isHoursLeave || $isMinutesLeave || $isHalfday;
+		if ((!$isPartialRequest && $halfdayMode !== 'full') || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $startValue)
+			|| (!$isPartialRequest && !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $endValue))) {
+			http_response_code(400);
+			echo json_encode(array('error' => 'Invalid date range'));
+			exit;
+		}
 		$dayChangeHour = self::shiftplanner_get_day_change_hour();
 		$startTimeParts = null;
 		$endTimeParts = null;
@@ -3033,7 +3030,7 @@ class ZSShiftplannerActions
 			exit;
 		}
 
-		if (self::shiftplannerHasOverlap($db, $shiftTable, $userId, $overlapStartSql, $overlapEndSql)) {
+		if (self::shiftplannerHasOverlap($db, $shiftTable, $userId, $overlapStartSql, $overlapEndSql, $sourceId)) {
 			http_response_code(409);
 			echo json_encode(array('error' => 'Existem turnos registados neste período'));
 			exit;
@@ -3044,28 +3041,8 @@ class ZSShiftplannerActions
 			$storedMinutes = $minutesTotal;
 		}
 
-		$sql = "INSERT INTO " . $leaveTable . " (fk_user, fk_type, date_start, date_end, halfday, minutes_total, description, day_change_hour, created_by, fk_user_modif, entity)";
-		$sql .= " VALUES (";
-		$sql .= (int) $userId . ", ";
-		$sql .= (int) $typeId . ", ";
-		$sql .= "'" . $db->escape($startSql) . "', ";
-		$sql .= "'" . $db->escape($endSql) . "', ";
-		$sql .= (int) $halfdayValue . ", ";
-		$sql .= (int) $storedMinutes . ", ";
-		$sql .= ($description !== '' ? "'" . $db->escape($description) . "'" : "NULL") . ", ";
-		$sql .= (int) $dayChangeHour . ", ";
-		$sql .= (int) $user->id . ", ";
-		$sql .= (int) $user->id . ", ";
-		$sql .= (int) $conf->entity;
-		$sql .= ")";
-
-		if (!$db->query($sql)) {
-			http_response_code(500);
-			echo json_encode(array('error' => 'Database error', 'details' => $db->lasterror()));
-			exit;
-		}
-
-		$leaveId = $db->last_insert_id($leaveTable, 'rowid');
+		$leaveId = self::saveLeavePeriod($db, $user, $userId, $typeId, $startSql, $endSql,
+			$halfdayValue, $storedMinutes, $description, $dayChangeHour, 0, $sourceShift);
 
 		$logContext = array(
 			'leave_id' => (int) $leaveId,
@@ -3076,7 +3053,10 @@ class ZSShiftplannerActions
 			'halfday' => (int) $halfdayValue,
 			'minutes_total' => (int) $storedMinutes,
 		);
-		self::logScheduleChange('leave_create', $user, $logContext);
+		if ($sourceShift) {
+			$logContext['shift_id'] = (int) $sourceId;
+		}
+		self::logScheduleChange($sourceShift ? 'shift_convert_to_leave' : 'leave_create', $user, $logContext);
 		echo json_encode(array('success' => true, 'leave_id' => (int) $leaveId));
 		exit;
 	}
@@ -3179,7 +3159,13 @@ class ZSShiftplannerActions
 		$isHoursLeave = ($halfdayMode === 'hours');
 		$isMinutesLeave = ($halfdayMode === 'minutes');
 		$isHalfday = ($halfdayMode === 'halfday');
-		$isPartialRequest = $isHoursLeave || $isMinutesLeave || $isHalfday || ($halfdayRaw !== '' && $halfdayRaw !== '0');
+		$isPartialRequest = $isHoursLeave || $isMinutesLeave || $isHalfday;
+		if ((!$isPartialRequest && $halfdayMode !== 'full') || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $startValue)
+			|| (!$isPartialRequest && !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $endValue))) {
+			http_response_code(400);
+			echo json_encode(array('error' => 'Invalid date range'));
+			exit;
+		}
 		$dayChangeHour = self::shiftplanner_get_day_change_hour();
 		$startTimeParts = null;
 		$endTimeParts = null;
@@ -3324,24 +3310,8 @@ class ZSShiftplannerActions
 			$changes['minutes_total'] = array('from' => (int) $current->minutes_total, 'to' => (int) $storedMinutes);
 		}
 
-		$sql = "UPDATE " . $leaveTable . " SET";
-		$sql .= " fk_user = " . (int) $userId;
-		$sql .= ", fk_type = " . (int) $typeId;
-		$sql .= ", date_start = '" . $db->escape($startSql) . "'";
-		$sql .= ", date_end = '" . $db->escape($endSql) . "'";
-		$sql .= ", halfday = " . (int) $halfdayValue;
-		$sql .= ", minutes_total = " . (int) $storedMinutes;
-		$sql .= ", description = " . ($description !== '' ? "'" . $db->escape($description) . "'" : "NULL");
-		$sql .= ", day_change_hour = " . (int) $dayChangeHour;
-		$sql .= ", fk_user_modif = " . (int) $user->id;
-		$sql .= " WHERE rowid = " . (int) $leaveId;
-		$sql .= " AND entity = " . (int) $conf->entity;
-
-		if (!$db->query($sql)) {
-			http_response_code(500);
-			echo json_encode(array('error' => 'Database error', 'details' => $db->lasterror()));
-			exit;
-		}
+		self::saveLeavePeriod($db, $user, $userId, $typeId, $startSql, $endSql,
+			$halfdayValue, $storedMinutes, $description, $dayChangeHour, $leaveId);
 
 		$logContext = array(
 			'leave_id' => (int) $leaveId,

@@ -64,20 +64,19 @@ require_once __DIR__ . '/../lib/leave_card.lib.php';
 
 global $db, $langs, $user, $conf;
 
-$langs->loadLangs(array('main', 'holiday', 'hrm', 'other', 'errors', 'dolizsynch@kreaflow'));
+$langs->loadLangs(array('main', 'holiday', 'hrm', 'other', 'errors', 'dolizsynch@kreaflow', 'leave_validation@kreaflow'));
 
 if (empty($conf->dolizsynch->enabled)) accessforbidden();
 if (empty($user->rights->dolizsynch->shift->read)) accessforbidden();
 
 $action = GETPOST('action', 'aZ09');
-$confirm = GETPOST('confirm', 'alpha');
 $id = GETPOSTINT('id');
 
 $object = new ZSLeaves($db);
 $form = new Form($db);
 $formfile = new FormFile($db);
 
-$partialMode = GETPOSTINT('halfday', 3);
+$partialMode = GETPOSTINT('halfday', 2);
 
 $currentEntity = (int) $conf->entity;
 
@@ -111,7 +110,12 @@ $subdir = $object->id ? 'leaves/' . dol_sanitizeFileName($object->id) : '';
 $upload_dir = ($object->id && $upload_dir_base) ? $upload_dir_base . '/' . $subdir : '';
 $relativepathwithnofile = $object->id ? $subdir . '/' : '';
 
-$canEdit = !empty($user->rights->dolizsynch->shift->write);
+$canEdit = empty($user->socid) && !empty($user->rights->dolizsynch->shift->write)
+	&& (!$id || (int) $object->entity === $currentEntity);
+if (in_array($action, array('add', 'update', 'confirm_delete'), true)
+	&& (!$canEdit || $_SERVER['REQUEST_METHOD'] !== 'POST' || GETPOST('action', 'aZ09', 2) !== $action)) {
+	accessforbidden();
+}
 
 function injectHolidayIconLink($url)
 {
@@ -144,8 +148,12 @@ $dayChangeHour = isset($object->day_change_hour) ? (int) $object->day_change_hou
 $periodError = '';
 if ($canEdit && (($action === 'add' && !$id) || ($action === 'update' && $id > 0))) {
 	$creating = $action === 'add';
-	$object->fk_user = GETPOSTINT('fk_user');
-	$object->fk_type = GETPOSTINT('fk_type');
+	$previousEmployee = (int) $object->fk_user;
+	$object->fk_user = GETPOSTINT('fk_user', 2);
+	$object->fk_type = GETPOSTINT('fk_type', 2);
+	if (!in_array($object->fk_user, $includeEmployees, true) && ($creating || $previousEmployee !== $object->fk_user)) {
+		accessforbidden();
+	}
 	$object->description = trim(GETPOST('description', 'restricthtml'));
 	$mode = in_array($partialMode, array(1, 2, 3), true) ? $partialMode : 0;
 	$periodError = kreaflow_leave_card_apply_period($object, $mode, $dayChangeHour);
@@ -165,12 +173,12 @@ if ($canEdit && (($action === 'add' && !$id) || ($action === 'update' && $id > 0
 			setEventMessages($object->error ? $object->error : $langs->trans("Error"), $object->errors, 'errors');
 		}
 	}
-} elseif ($action === 'confirm_delete' && $confirm === 'yes' && !empty($user->rights->dolizsynch->shift->write)) {
-	if ($object->fetch($id) > 0) {
-		$object->delete($user);
+} elseif ($action === 'confirm_delete' && $id && GETPOST('confirm', 'alpha', 2) === 'yes') {
+	if ($object->delete($user) > 0) {
 		header('Location: ' . dol_buildpath('/kreaflow/leaves/list.php', 1));
 		exit;
 	}
+	setEventMessages($langs->trans('LeaveSaveFailed'), null, 'errors');
 }
 
 $partialModeCurrent = ($object->halfday >= 0 && $object->halfday <= 3) ? (int) $object->halfday : 0;
@@ -215,6 +223,16 @@ $startInput = $object->date_start ?: ($periodError ? -1 : dol_now());
 $endInput = $object->date_end ?: ($periodError ? -1 : $startInput);
 if (!$periodError && $object->date_end && $partialModeCurrent <= 1) {
 	$endInput = kreaflow_leave_card_last_day($object->date_start, $object->date_end, $dayChangeHour);
+}
+
+$cardUrl = dol_buildpath('/kreaflow/leaves/card.php', 1) . '?id=' . (int) $object->id;
+$deleteLink = '';
+if ($canEdit && $id) {
+	$deleteLink = '<a class="butActionDelete" href="' . dol_escape_htmltag($cardUrl . '&action=delete&token=' . newToken()) . '">' . $langs->trans('Delete') . '</a>';
+	if ($action === 'delete') {
+		$question = $langs->trans('LeaveDeletePeriod', $displayref, dol_print_date($startInput, 'day', 'tzserver'), dol_print_date($endInput, 'day', 'tzserver'));
+		print $form->formconfirm($cardUrl, $langs->trans('Delete'), $question, 'confirm_delete', array(), 'no', 0);
+	}
 }
 
 // CREATE
@@ -406,7 +424,8 @@ elseif ($showEdit) {
 
 	print '<div class="tabsAction">';
 	print '<input type="submit" class="butAction" value="' . $langs->trans("Save") . '">';
-	print ' <a class="butActionRefused" href="' . dol_buildpath('/kreaflow/leaves/card.php', 1) . '?id=' . (int) $object->id . '">' . $langs->trans("Cancel") . '</a>';
+	print ' <a class="butAction" href="' . dol_escape_htmltag($cardUrl) . '">' . $langs->trans('Cancel') . '</a> ';
+	print $deleteLink;
 	print '</div>';
 	print '</form>';
 
@@ -492,7 +511,7 @@ elseif ($id) {
 	print '<div class="tabsAction">';
 	if ($canEdit) {
 		print '<a class="butAction" href="' . $_SERVER["PHP_SELF"] . '?action=edit&id=' . $object->id . '">' . $langs->trans("Modify") . '</a>';
-		print '<a class="butActionDelete" href="' . $_SERVER["PHP_SELF"] . '?action=delete&id=' . $object->id . '">' . $langs->trans("Delete") . '</a>';
+		print $deleteLink;
 	}
 	print ' <a class="butActionRefused" href="' . dol_buildpath('/kreaflow/leaves/list.php', 1) . '">' . $langs->trans("Cancel") . '</a>';
 	print '</div>';
@@ -532,15 +551,31 @@ elseif ($id) {
 	// *** FIX: Removed duplicate/broken code block that was here ***
 }
 
-// Delete confirmation popup
-if ($action === 'delete' && $id && $canEdit) {
-	$formconfirm = $form->formconfirm($_SERVER["PHP_SELF"] . '?id=' . $id, $langs->trans("DeleteLeave"), $langs->trans("ConfirmDeleteLeave"), 'confirm_delete', array(), 0, 1);
-	print $formconfirm;
-}
-
 if ($showCreate || $showEdit) {
 	print '<script type="text/javascript" nonce="' . getNonce() . '">
     jQuery(document).ready(function($) {
+        const start = $("#date_start");
+        const end = $("#date_end");
+        let followStart = ' . ($showCreate && $_SERVER['REQUEST_METHOD'] === 'GET' ? 'true' : 'false') . ';
+        end.on("input change", function() { followStart = false; });
+        start.on("change", function() {
+            if (!followStart || !end.length || end.prop("disabled")) return;
+            end.val(start.val()).trigger("change");
+            followStart = true;
+        });
+
+        const longPeriod = ' . json_encode($langs->transnoentities('LeaveConfirmRange', '{start}', '{end}', '{days}'), JSON_HEX_TAG | JSON_HEX_APOS) . ';
+        $("#row_date_start").closest("form").on("submit", function(event) {
+            if (Number($(".halfday_radio:checked").val()) !== 0) return;
+            function day(prefix) {
+                return Date.UTC(Number($("#" + prefix + "year").val()), Number($("#" + prefix + "month").val()) - 1, Number($("#" + prefix + "day").val()));
+            }
+            const days = 1 + (day("date_end") - day("date_start")) / 86400000;
+            if (days > 31 && start.length && end.length && !window.confirm(longPeriod.replace("{start}", start.val()).replace("{end}", end.val()).replace("{days}", days))) {
+                event.preventDefault();
+            }
+        });
+
         function togglePartial() {
             var mode = Number($(".halfday_radio:checked").val());
             $("#row_date_end").toggle(mode === 0).find(":input").prop("disabled", mode !== 0);

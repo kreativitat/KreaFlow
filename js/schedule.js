@@ -8801,42 +8801,11 @@
 					);
 					return;
 				}
-				let shiftDeleted = false;
-				if (btnSave) {
-					btnSave.disabled = true;
-				}
+				btnSave.disabled = true;
 				try {
-					await deleteShiftRequest(shiftId);
-					shiftDeleted = true;
-					await createLeaveEntry(empId, leavePayload);
-					if (typeof onDone === "function") {
-						onDone();
-					}
+					await createLeaveEntry(empId, leavePayload, shiftId);
+					if (typeof onDone === "function") onDone();
 				} catch (error) {
-					if (shiftDeleted) {
-						const restoreShiftType = normalizeShiftTypeValue(
-							existingShift.shift_type || existingShift.shiftType
-						);
-						try {
-								await createShiftRequest(
-									empId,
-									existingShift.label || "",
-									existingShift.start,
-									existingShift.end,
-									existingShift.taskId || "",
-									String(restoreShiftType || 1),
-									normalizeShiftStatusValue(
-										existingShift.shift_status || existingShift.shiftStatus
-									),
-									existingShift.note || ""
-								);
-						} catch (restoreError) {
-							console.error(
-								"Falha ao restaurar turno após conversão:",
-								restoreError
-							);
-						}
-					}
 					alert(
 						error && error.message
 							? error.message
@@ -8845,9 +8814,6 @@
 									"Falha ao converter turno em ausência."
 							  )
 					);
-					if (shiftDeleted) {
-						loadData();
-					}
 				} finally {
 					if (btnSave) {
 						btnSave.disabled = false;
@@ -9688,12 +9654,13 @@
 			}
 		}
 
-		async function createLeaveEntry(empId, payload) {
+		async function createLeaveEntry(empId, payload, sourceShiftId = 0) {
 			const resp = await fetch(apiUrl, {
 				method: "POST",
 				headers: { "Content-Type": "application/x-www-form-urlencoded" },
 				body: new URLSearchParams({
 					action: "create_leave",
+					convert_shift_id: sourceShiftId,
 					user_id: empId,
 					leave_type: payload.leave_type,
 					leave_start: payload.leave_start,
