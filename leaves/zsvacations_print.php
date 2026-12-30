@@ -50,6 +50,11 @@ if ($selectedYear < 2000 || $selectedYear > 2100) {
 }
 try {
 	$report = KreaFlowMonthlyVacationReport::loadAnnual($db, $conf, $user, $selectedYear);
+	KreaFlowMonthlyVacationReport::sortAnnualPeriods(
+		$report,
+		(string) GETPOST('sort_column', 'alphanohtml'),
+		(string) GETPOST('sort_direction', 'alpha')
+	);
 } catch (RuntimeException $error) {
 	dol_syslog('KreaFlow annual vacation report: ' . $error->getMessage(), LOG_ERR);
 	http_response_code(500);

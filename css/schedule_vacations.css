@@ -245,7 +245,12 @@
 .vacations-annual .vacations-company { margin: 0 0 24px; font-size: 13px; }
 .vacations-annual .vacations-filters, .vacations-annual .vacations-filters form { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .vacations-annual .vacations-print-btn { margin: 0; }
-.vacations-annual .vacations-employee { margin: 0 0 20px; }
+.vacations-annual .vacations-table tbody th { padding: 0; border: 0; }
+.vacations-annual .vacations-table tbody + tbody th { border-top: 20px solid #fff; }
+.vacations-annual .vacations-table thead th { padding: 0; }
+.vacations-annual .vacations-table thead a { display: block; padding: 12px; color: inherit; font-weight: 600; }
+.vacations-annual .vacations-table thead a:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.vacations-annual .vacations-table th[aria-sort] a { color: #263d36; background: #e2ebe6; }
 .vacations-annual .vacations-employee h3 { margin: 0; padding: 14px 12px; background: #edf2ef; color: #263d36; font-size: 16px; font-weight: 600; border: 0; border-bottom: 1px solid #d9e3dd; }
 .vacations-annual .vacations-employee h3 a { color: inherit; text-decoration: none; }
 .vacations-annual .vacations-employee-total { display: block; margin-top: 3px; color: #617068; font-size: 11px; font-weight: 400; }
@@ -259,9 +264,14 @@
  .vacations-annual .vacations-header h2 { font-size: 20px; }
  .vacations-annual .vacations-filters { width: 100%; }
  .vacations-annual .vacations-filters select, .vacations-annual .vacations-filters button { font-size: 16px; max-width: 100%; }
- .vacations-annual .vacations-table, .vacations-annual .vacations-table tbody { display: block; width: 100%; }
- .vacations-annual .vacations-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
- .vacations-annual .vacations-table tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 12px; padding: 12px; border-bottom: 1px solid #edf0f1; }
+ .vacations-annual .vacations-table, .vacations-annual .vacations-table thead,
+ .vacations-annual .vacations-table tbody:not(.vacations-employee-hidden),
+ .vacations-annual .vacations-table tbody tr:first-child, .vacations-annual .vacations-table tbody th { display: block; width: 100%; }
+ .vacations-annual .vacations-table thead tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .vacations-annual .vacations-table thead th:first-child { grid-column: 1/-1; }
+ .vacations-annual .vacations-table thead th:nth-child(n) { text-align: left; }
+ .vacations-annual .vacations-table thead a { padding: 13px 8px; }
+ .vacations-annual .vacations-table tbody tr:not(:first-child) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 12px; padding: 12px; border-bottom: 1px solid #edf0f1; }
  .vacations-annual .vacations-table td { display: block; width: auto; min-width: 0; padding: 3px 0; border: 0; }
  .vacations-annual .vacations-table td:first-child { grid-column: 1/-1; }
  .vacations-annual .vacations-table td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 400; color: #617068; margin-bottom: 2px; }

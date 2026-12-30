@@ -116,6 +116,24 @@ checkMonthly($staff['scheduled'] === 5 && $staff['weekdays'] === 3 && count($sta
     'Cap overlapping annual dates, preserving the two contributing records');
 checkMonthly($staff['periods'] === $monthly['months'][1][77]['periods'] && $staff['periods'][0]['start'] === '2027-01-01'
     && $staff['periods'][0]['end'] === '2027-01-05', 'Year and month clip to the same inclusive dates');
+$sorted = $annual;
+$sorted['employees'][88] = $staff;
+$sorted['employees'][88]['periods'][0]['id'] = 9;
+$sorted['employees'][88]['periods'][1]['id'] = 100;
+checkMonthly(KreaFlowMonthlyVacationReport::sortAnnualPeriods($sorted, '', '') === [1, 'desc']
+    && $sorted['employees'][77]['periods'][0]['id'] === 52, 'Default to latest annual start');
+foreach ([51, 51, 52, 52, 52] as $column => $first) {
+    foreach (['asc', 'desc'] as $direction) {
+        KreaFlowMonthlyVacationReport::sortAnnualPeriods($sorted, (string) $column, $direction);
+        $expected = $direction === 'asc' ? $first : 103 - $first;
+        checkMonthly(array_keys($sorted['employees']) === [77, 88]
+            && $sorted['employees'][77]['periods'][0]['id'] === $expected
+            && $sorted['employees'][88]['periods'][0]['id'] === ($expected === 51 ? 9 : 100)
+            && $sorted['employees'][77]['scheduled'] === 5, "Sort annual groups $column $direction");
+    }
+}
+checkMonthly(KreaFlowMonthlyVacationReport::sortAnnualPeriods($sorted, '99', 'asc') === [1, 'desc'],
+    'Invalid annual sort falls back to latest start');
 $previous = KreaFlowMonthlyVacationReport::loadAnnual($crossYearDb, $conf, $user, 2026);
 checkMonthly($previous['employees'][77]['scheduled'] === 2 && $previous['employees'][77]['periods'][0]['end'] === '2026-12-31',
     'Clip at December 31 without counting part of January');

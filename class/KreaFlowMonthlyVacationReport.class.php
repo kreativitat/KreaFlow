@@ -56,6 +56,31 @@ class KreaFlowMonthlyVacationReport
         return self::loadPeriods($db, $conf, $year, true);
     }
 
+    /**
+     * Sort displayed periods within each employee for the annual page and PDF.
+     * @param array<string,mixed> $report Annual projection
+     * @param string $column Requested zero-based column
+     * @param string $direction Requested order
+     * @return array{int,string} Effective column and direction
+     */
+    public static function sortAnnualPeriods(array &$report, string $column, string $direction): array
+    {
+        $fields = ['id', 'start', 'end', 'weekdays', 'calendar_days'];
+        if (!isset($fields[$column])) {
+            $column = '1';
+            $direction = 'desc';
+        }
+        $field = $fields[$column];
+        $order = $direction === 'asc' ? 1 : -1;
+        foreach ($report['employees'] as &$employee) {
+            usort($employee['periods'], static function (array $a, array $b) use ($field, $order): int {
+                return $order * ($a[$field] <=> $b[$field]) ?: ($a['id'] <=> $b['id']);
+            });
+        }
+        unset($employee);
+        return [(int) $column, $order === 1 ? 'asc' : 'desc'];
+    }
+
     private static function loadPeriods($db, $conf, $year, $annual)
     {
         if ($year < 2000 || $year > 2100) {
