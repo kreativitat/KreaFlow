@@ -1343,7 +1343,7 @@ class modDoliZSynch extends DolibarrModules
 			'',                    // Computed value
 			'',                    // Entity of extrafields (for multicompany modules)
 			'',                    // Language file
-			'1',                   // Condition to have the field enabled or not
+			'isModEnabled("kreaflow")', // Enabled in the viewing company
 			0,                     // Is a measure. Must show a total on lists
 			0,                     // Is extrafield displayed on PDF
 			array()                // More parameters
@@ -1354,103 +1354,103 @@ class modDoliZSynch extends DolibarrModules
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('zs_synch', 'ZSSynch', 'boolean', 1, '', 'product', 0, 0, '0', '', 1, '', '1', '', '', '0', '', '1', 0, 0, array('view' => 1, 'list' => 1, 'edit' => 1, 'create' => 1, 'pdf' => 0));
+		$res = $extrafields->addExtraField('zs_synch', 'ZSSynch', 'boolean', 1, '', 'product', 0, 0, '0', '', 1, '', '1', '', '', '0', '', 'isModEnabled("kreaflow")', 0, 0, array('view' => 1, 'list' => 1, 'edit' => 1, 'create' => 1, 'pdf' => 0));
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('zs_user_hide', 'ZSUserHide', 'boolean', 1003, '', 'user', 0, 0, '0', '', 1, '', '3', '', '', '', '', '1', 0, 0, array());
+		$res = $extrafields->addExtraField('zs_user_hide', 'ZSUserHide', 'boolean', 1003, '', 'user', 0, 0, '0', '', 1, '', '3', '', '', '', '', 'isModEnabled("kreaflow")', 0, 0, array());
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('zs_main_task', 'ZSMainTask', 'sellist', 1004, '', 'user', 0, 0, '', array('options' => array('dolizsynch_shift_task:label:rowid' => null)), 0, '', '3', '', '', '', '', '1', 0, 0, array());
+		$res = $extrafields->addExtraField('zs_main_task', 'ZSMainTask', 'sellist', 1004, '', 'user', 0, 0, '', array('options' => array('dolizsynch_shift_task:label:rowid' => null)), 0, '', '3', '', '', '', '', 'isModEnabled("kreaflow")', 0, 0, array());
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield zs_main_task: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('vendor_employee', 'Vendor Employee', 'sellist', 100, 255, 'facture', 0, 0, '', array('options' => array("user:CONCAT(firstname, ' ',lastname):accountancy_code" => null)), 0, '', 1, '', '', '', '', 1, 0, 0, array());
+		$res = $extrafields->addExtraField('vendor_employee', 'Vendor Employee', 'sellist', 100, 255, 'facture', 0, 0, '', array('options' => array("user:CONCAT(firstname, ' ',lastname):accountancy_code" => null)), 0, '', 1, '', '', '', '', 'isModEnabled("kreaflow")', 0, 0, array());
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('zs_prod_vendor_employee', 'Vendor Employee', 'varchar', 100, 255, 'facturedet', 0, 0, '', '', 0, '', '', '', '', '', '', 1, 0, 0, array());
+		$res = $extrafields->addExtraField('zs_prod_vendor_employee', 'Vendor Employee', 'varchar', 100, 255, 'facturedet', 0, 0, '', '', 0, '', '', '', '', '', '', 'isModEnabled("kreaflow")', 0, 0, array());
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('zs_posto', 'Posto', 'int', 101, 10, 'facturedet', 0, 0, '', '', 0, '', 0, '', '', '', '', 1, 0, 0, '');
+		$res = $extrafields->addExtraField('zs_posto', 'Posto', 'int', 101, 10, 'facturedet', 0, 0, '', '', 0, '', 0, '', '', '', '', 'isModEnabled("kreaflow")', 0, 0, '');
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('zs_origem', 'Origem', 'int', 101, 10, 'facturedet', 0, 0, '', '', 0, '', 0, '', '', '', '', 1, 0, 0, '');
+		$res = $extrafields->addExtraField('zs_origem', 'Origem', 'int', 101, 10, 'facturedet', 0, 0, '', '', 0, '', 0, '', '', '', '', 'isModEnabled("kreaflow")', 0, 0, '');
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('invoice_date', 'Invoice Date', 'date', 100, 0, 'facture', 0, 0, '', '', 0, '', '1', '', '', '', '', '1', 0, 0, array());
+		$res = $extrafields->addExtraField('invoice_date', 'Invoice Date', 'date', 100, 0, 'facture', 0, 0, '', '', 0, '', '1', '', '', '', '', 'isModEnabled("kreaflow")', 0, 0, array());
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('invoice_date_time', 'Invoice Date Time', 'datetime', 100, 0, 'facture', 0, 0, '', '', 0, '', '1', '', '', '', '', '1', 0, 0, array());
+		$res = $extrafields->addExtraField('invoice_date_time', 'Invoice Date Time', 'datetime', 100, 0, 'facture', 0, 0, '', '', 0, '', '1', '', '', '', '', 'isModEnabled("kreaflow")', 0, 0, array());
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('zs_employee_id', 'ZSEmployeeId', 'int', 1002, '12', 'user', 1, 0, '', '', 1, '', '3', '', '', '', '', '1', 0, 0, array());
+		$res = $extrafields->addExtraField('zs_employee_id', 'ZSEmployeeId', 'int', 1002, '12', 'user', 1, 0, '', '', 1, '', '3', '', '', '', '', 'isModEnabled("kreaflow")', 0, 0, array());
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('created_without_zs', 'CreatedWithoutZoneSoft', 'boolean', 100, '', 'facture', 0, 0, '0', '', 0, '', '0', '', '', '', 'dolizsynch@kreaflow', '1', 0, 0, array());
+		$res = $extrafields->addExtraField('created_without_zs', 'CreatedWithoutZoneSoft', 'boolean', 100, '', 'facture', 0, 0, '0', '', 0, '', '0', '', '', '', 'dolizsynch@kreaflow', 'isModEnabled("kreaflow")', 0, 0, array());
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 		// Keep this internal flag hidden from invoice UI if field already existed.
-		$res = $extrafields->updateExtraField('created_without_zs', 'CreatedWithoutZoneSoft', 'boolean', 100, '', 'facture', 0, 0, '0', '', 0, '', '0', '', '', '', 'dolizsynch@kreaflow', '1', 0, 0, array());
+		$res = $extrafields->updateExtraField('created_without_zs', 'CreatedWithoutZoneSoft', 'boolean', 100, '', 'facture', 0, 0, '0', '', 0, '', '0', '', '', '', 'dolizsynch@kreaflow', 'isModEnabled("kreaflow")', 0, 0, array());
 		if ($res < 0 && stripos((string) $extrafields->error, 'not found') === false) {
 			dol_syslog("Error updating extrafield created_without_zs visibility: " . $extrafields->error, LOG_WARNING);
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('zs_leave_start_datetime', 'ZS Leave Start Datetime', 'datetime', 200, 0, 'holiday', 0, 0, '', '', 0, '', '1', '', '', '', '', '1', 0, 0, array());
+		$res = $extrafields->addExtraField('zs_leave_start_datetime', 'ZS Leave Start Datetime', 'datetime', 200, 0, 'holiday', 0, 0, '', '', 0, '', '1', '', '', '', '', 'isModEnabled("kreaflow")', 0, 0, array());
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield zs_leave_start_datetime: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('zs_leave_end_datetime', 'ZS Leave End Datetime', 'datetime', 201, 0, 'holiday', 0, 0, '', '', 0, '', '1', '', '', '', '', '1', 0, 0, array());
+		$res = $extrafields->addExtraField('zs_leave_end_datetime', 'ZS Leave End Datetime', 'datetime', 201, 0, 'holiday', 0, 0, '', '', 0, '', '1', '', '', '', '', 'isModEnabled("kreaflow")', 0, 0, array());
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield zs_leave_end_datetime: " . $extrafields->error, LOG_ERR);
 			return -1;
 		}
 
 		$extrafields = new ExtraFields($db);
-		$res = $extrafields->addExtraField('zs_leave_total_minutes', 'ZS Leave Total Minutes', 'int', 202, 10, 'holiday', 0, 0, '', '', 0, '', '1', '', '', '', '', '1', 0, 0, array());
+		$res = $extrafields->addExtraField('zs_leave_total_minutes', 'ZS Leave Total Minutes', 'int', 202, 10, 'holiday', 0, 0, '', '', 0, '', '1', '', '', '', '', 'isModEnabled("kreaflow")', 0, 0, array());
 		if ($res < 0 && stripos((string) $extrafields->error, 'already exists') === false) {
 			dol_syslog("Error adding extrafield zs_leave_total_minutes: " . $extrafields->error, LOG_ERR);
 			return -1;
