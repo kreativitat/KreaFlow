@@ -4,7 +4,7 @@ Monthly vacation report: equal period row heights and employee names without tot
 ## Unreleased
 
 ### Added
-- Keep annual vacation sorting controls visible below the menu and sort in place without losing the scroll position.
+- Sort annual vacations in place and use consistent spacing above each employee group. The shared header scrolls with the report.
 - Sort each employee’s annual vacation periods from one shared header, newest start first by default. Keep the order across years, refresh and PDF export.
 - Refresh the annual vacation calendar for the selected year using the same button as the monthly report.
 

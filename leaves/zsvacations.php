@@ -284,7 +284,7 @@ llxHeader('', $pageTitle);
 	<?php endif; ?>
 	<?php if (!empty($report['employees'])): ?>
 		<table class="vacations-table">
-			<thead class="liste_titre sticky">
+			<thead>
 				<tr>
 					<?php
 					$columns = ['Ref', 'DateStart', 'EndDate', 'VacationMonthlyWeekdays', 'VacationMonthlyCalendarDays'];
