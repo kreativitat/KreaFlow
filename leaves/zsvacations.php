@@ -229,6 +229,11 @@ if ($selectedYear < 2000 || $selectedYear > 2100) {
 }
 try {
 	$report = KreaFlowMonthlyVacationReport::loadAnnual($db, $conf, $user, $selectedYear);
+	[$sortColumn, $sortDirection] = KreaFlowMonthlyVacationReport::sortAnnualPeriods(
+		$report,
+		(string) GETPOST('sort_column', 'alphanohtml'),
+		(string) GETPOST('sort_direction', 'alpha')
+	);
 } catch (RuntimeException $error) {
 	dol_syslog('KreaFlow annual vacation report: ' . $error->getMessage(), LOG_ERR);
 	http_response_code(500);
@@ -253,6 +258,8 @@ llxHeader('', $pageTitle);
 	</h2>
 		<div class="vacations-filters">
 			<form method="get" id="vacations-filter-form">
+				<input type="hidden" name="sort_column" value="<?php echo $sortColumn ?? 1; ?>">
+				<input type="hidden" name="sort_direction" value="<?php echo $sortDirection ?? 'desc'; ?>">
 				<label for="vacations-year"><?php echo $langs->trans('Year'); ?>:</label>
 				<select class="flat" name="year" id="vacations-year">
 					<?php foreach ($years as $year): ?>
@@ -276,51 +283,58 @@ llxHeader('', $pageTitle);
 		<div class="warning"><?php echo dol_escape_htmltag($langs->trans('VacationMonthlyInvalid', $report['invalid_records'])); ?></div>
 	<?php endif; ?>
 	<?php if (!empty($report['employees'])): ?>
-		<?php foreach ($report['employees'] as $empId => $employee): ?>
-			<?php
-			$name = $employee['name'];
-			$records = $employee['periods'];
-			$totalWorkdays = $employee['weekdays'];
-			$totalCalendarDays = $employee['scheduled'];
-			?>
-				<div class="vacations-employee" data-emp-id="<?php echo (int) $empId; ?>" data-emp-name="<?php echo dol_escape_htmltag($name); ?>">
-					<h3>
+		<table class="vacations-table">
+			<thead>
+				<tr>
+					<?php
+					$columns = ['Ref', 'DateStart', 'EndDate', 'VacationMonthlyWeekdays', 'VacationMonthlyCalendarDays'];
+					foreach ($columns as $index => $label):
+						$active = $sortColumn === $index;
+						$next = $active && $sortDirection === 'asc' ? 'desc' : 'asc';
+						$href = '?year=' . $selectedYear . '&sort_column=' . $index . '&sort_direction=' . $next;
+						?>
+						<th scope="col"<?php if ($active) echo ' aria-sort="' . ($sortDirection === 'asc' ? 'ascending' : 'descending') . '"'; ?>>
+							<a href="<?php echo dol_escape_htmltag($href); ?>">
+								<?php echo dol_escape_htmltag($langs->trans($label)); ?>
+								<span aria-hidden="true"><?php echo $active ? ($sortDirection === 'asc' ? '▲' : '▼') : '↕'; ?></span>
+							</a>
+						</th>
+					<?php endforeach; ?>
+				</tr>
+			</thead>
+			<?php foreach ($report['employees'] as $empId => $employee): ?>
+				<?php
+				$name = $employee['name'];
+				$records = $employee['periods'];
+				$totalWorkdays = $employee['weekdays'];
+				$totalCalendarDays = $employee['scheduled'];
+				?>
+				<tbody class="vacations-employee" data-emp-id="<?php echo (int) $empId; ?>" data-emp-name="<?php echo dol_escape_htmltag($name); ?>">
+					<tr><th scope="rowgroup" colspan="5"><h3>
 						<?php
 						$empLink = dol_buildpath('/user/card.php', 1) . '?id=' . (int) $empId;
 						echo '<a href="' . dol_escape_htmltag($empLink) . '" target="_blank" rel="noopener noreferrer">' . dol_escape_htmltag($name) . '</a>';
 						?>
                         <small class="vacations-employee-total"><?php echo KreaFlowVacationReport::number($totalCalendarDays); ?> <?php echo $langs->trans('VacationMonthlyCalendarDays'); ?> (<?php echo KreaFlowVacationReport::number($totalWorkdays); ?> <?php echo $langs->trans('VacationMonthlyWeekdays'); ?>)</small>
-					</h3>
-					<table class="vacations-table">
-						<thead>
-							<tr>
-								<th class="col-ref"><?php echo $langs->trans('Ref'); ?></th>
-								<th class="col-date"><?php echo $langs->trans('DateStart'); ?></th>
-								<th class="col-date"><?php echo $langs->trans('EndDate'); ?></th>
-								<th class="col-days"><?php echo $langs->trans('VacationMonthlyWeekdays'); ?></th>
-								<th class="col-days"><?php echo $langs->trans('VacationMonthlyCalendarDays'); ?></th>
-							</tr>
-					</thead>
-						<tbody>
-							<?php foreach ($records as $record): ?>
-								<tr>
-									<td>
-										<?php
-										$refLabel = 'LV' . (int) $record['id'];
-										$refLink = dol_buildpath('/kreaflow/leaves/card.php', 1) . '?id=' . (int) $record['id'];
-										echo '<a href="' . dol_escape_htmltag($refLink) . '" target="_blank" rel="noopener noreferrer">' . dol_escape_htmltag($refLabel) . '</a>';
-										?>
-									</td>
-									<td data-label="<?php echo dol_escape_htmltag($langs->trans('DateStart')); ?>"><?php echo (new DateTimeImmutable($record['start']))->format('d/m/Y'); ?></td>
-									<td data-label="<?php echo dol_escape_htmltag($langs->trans('EndDate')); ?>"><?php echo (new DateTimeImmutable($record['end']))->format('d/m/Y'); ?></td>
-									<td data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyWeekdays')); ?>"><?php echo KreaFlowVacationReport::number($record['weekdays']); ?></td>
-									<td data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyCalendarDays')); ?>"><?php echo KreaFlowVacationReport::number($record['calendar_days']); ?></td>
-								</tr>
-						<?php endforeach; ?>
-					</tbody>
-				</table>
-			</div>
-		<?php endforeach; ?>
+					</h3></th></tr>
+					<?php foreach ($records as $record): ?>
+						<tr>
+							<td>
+								<?php
+								$refLabel = 'LV' . (int) $record['id'];
+								$refLink = dol_buildpath('/kreaflow/leaves/card.php', 1) . '?id=' . (int) $record['id'];
+								echo '<a href="' . dol_escape_htmltag($refLink) . '" target="_blank" rel="noopener noreferrer">' . dol_escape_htmltag($refLabel) . '</a>';
+								?>
+							</td>
+							<td data-label="<?php echo dol_escape_htmltag($langs->trans('DateStart')); ?>"><?php echo (new DateTimeImmutable($record['start']))->format('d/m/Y'); ?></td>
+							<td data-label="<?php echo dol_escape_htmltag($langs->trans('EndDate')); ?>"><?php echo (new DateTimeImmutable($record['end']))->format('d/m/Y'); ?></td>
+							<td data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyWeekdays')); ?>"><?php echo KreaFlowVacationReport::number($record['weekdays']); ?></td>
+							<td data-label="<?php echo dol_escape_htmltag($langs->trans('VacationMonthlyCalendarDays')); ?>"><?php echo KreaFlowVacationReport::number($record['calendar_days']); ?></td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+			<?php endforeach; ?>
+		</table>
 	<?php elseif ($report): ?>
 		<div class="no-records">
 			<?php echo $langs->trans('NoDataFound'); ?>
