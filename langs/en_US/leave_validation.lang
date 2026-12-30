@@ -1,0 +1,8 @@
+LeaveInvalidPeriod=Check the dates and duration of the leave.
+LeaveInvalidScope=This leave cannot be saved for the selected employee, type or company.
+LeaveVacationOverlap=Vacation is already booked for this period (LV%s). Choose different dates or edit the existing record.
+LeaveShiftChanged=The shift has changed. Refresh the schedule before trying again.
+LeaveSaveFailed=The save could not be confirmed. Check the leave list before trying again.
+LeaveDateMismatch=The displayed date differs from the selection. Please select the date again before saving.
+LeaveConfirmRange=Confirm the period from %s to %s (%s consecutive days).
+LeaveDeletePeriod=Delete record %s from %s to %s?

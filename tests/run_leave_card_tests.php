@@ -99,4 +99,28 @@ $_POST = array('date_endhour' => '13') + $fields;
 checkLeaveCard(kreaflow_leave_card_apply_period($leave, 2, 3) === 'ErrorEndTimeMustBeGreaterThanStartTime', 'Reversed times accepted');
 $_POST = array('minutes_total' => '1440') + $fields;
 checkLeaveCard(kreaflow_leave_card_apply_period($leave, 3, 3) === 'ErrorPartialLeaveSameDay', 'Cross-day duration accepted');
+// The text box and native hidden components must agree for both create and edit.
+$conf->use_javascript_ajax = 1;
+foreach (array('add', 'update') as $action) {
+    $record = (object) array('halfday'=>0, 'date_start'=>null, 'date_end'=>null);
+    if ($action === 'update') {
+        $record->date_start = strtotime('2032-04-04 03:00:00');
+        $record->date_end = strtotime('2032-04-09 03:00:00');
+    }
+    $_POST = array('action'=>$action, 'date_start'=>'27/02/2027', 'date_end'=>'01/03/2027') + $fields;
+    checkLeaveCard(kreaflow_leave_card_apply_period($record, 0, 3) === '', 'Consistent cross-month selection');
+    checkLeaveCard(date('Y-m-d', kreaflow_leave_card_last_day($record->date_start, $record->date_end, 3)) === '2027-03-01', 'Inclusive end');
+    $_POST['date_endmonth'] = '12';
+    checkLeaveCard(kreaflow_leave_card_apply_period($record, 0, 3) === 'LeaveDateMismatch' && !$record->date_end, 'Stale end month');
+    $_POST['date_endmonth'] = '03';
+    $_POST['date_start'] = '2027-02-26';
+    checkLeaveCard(kreaflow_leave_card_apply_period($record, 0, 3) === 'LeaveDateMismatch' && !$record->date_start, 'Stale start');
+    $_POST['date_start'] = '2027-02-27';
+    unset($_POST['date_end']);
+    checkLeaveCard(kreaflow_leave_card_apply_period($record, 0, 3) === 'LeaveDateMismatch', 'Missing visible end');
+    checkLeaveCard(kreaflow_leave_card_apply_period($record, 1, 3) === '', 'Half-days need only the start');
+    $_POST['minutes_total'] = '0';
+    checkLeaveCard(kreaflow_leave_card_apply_period($record, 3, 3) === 'LeaveInvalidPeriod', 'Zero duration');
+}
+
 echo "Leave card picker, create, update and validation checks passed.\n";

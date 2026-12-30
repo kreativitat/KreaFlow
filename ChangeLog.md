@@ -7,6 +7,7 @@ Monthly vacation report: equal period row heights and employee names without tot
 - Refresh the annual vacation calendar for the selected year using the same button as the monthly report.
 
 ### Fixed
+- Reject overlapping vacations across the leave card and planner, validate selected dates, keep shift conversions atomic and restore confirmed deletion from the editor.
 - Open the standalone product menu builder from the tools directory and scope menu and family data to the active company and store.
 - Restore employee timetables, both bar views and monthly vacation sorting on hosts that restrict access to maintenance scripts.
 - Restore annual vacation PDF and calendar printing on hosts that restrict access to maintenance scripts.

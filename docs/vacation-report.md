@@ -56,3 +56,11 @@ The monthly period report uses a single year list with month dividers, a year se
 `Mapa de férias` links to `leaves/month_report.php` under both existing leave menus and retains `shift.schedule_vacations_view`. Re-run the metadata installer in dry-run mode before applying it to an existing installation; creating menu rows does not require module reactivation. Existing monthly permissions and grants remain unchanged when already installed.
 
 Run `DOLIBARR_TEST_ROOT=/path/to/dolibarr/html php tests/run_vacation_report_xlsx_tests.php` with the installed Dolibarr PHP extensions (including mbstring and zip) for holiday/weekend styling, fractional leave, unchanged totals, literal holiday text, month filtering and a real XLSX save/reload check.
+
+## Saving and correcting periods
+
+The leave card checks the visible native date against its submitted day, month and year. A mismatch requires reselection. On new cards an untouched end follows the start. The popup picker requests confirmation for periods longer than 31 calendar days. There is no new duration limit. From the monthly editor, Cancel returns to the saved card and Delete requires a separate confirmation of the saved reference and dates.
+
+Card and planner saves lock the employee row before checking the vacation ledger, including shared rows and legacy inclusive midnight dates. Only the active company can change its own records. A single edit excludes its own ID. Adjacent periods and distinct timed slots are valid. Untimed partial leave reserves its date because no time slot distinguishes a repeated submission. Existing reports retain historical overlaps. Never delete or combine records automatically. Shift conversion and the new absence commit together.
+
+Run the card and report tests with `DOLIBARR_TEST_ROOT` pointing to Dolibarr's document root. The **Concurrent vacation saves** CI job uses a dedicated temporary MariaDB and two PHP processes for contention, company boundaries and rollback. Deploy the new writer and language files before their callers, then the scheduler script. No schema or permission migration is required.

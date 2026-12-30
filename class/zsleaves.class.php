@@ -27,6 +27,8 @@ require_once DOL_DOCUMENT_ROOT . '/core/class/commonobject.class.php';
 require_once __DIR__ . '/../lib/shiftplanner.lib.php';
 require_once __DIR__ . '/zsshiftplanneractions.class.php';
 
+require_once __DIR__ . '/KreaFlowLeaveWriter.class.php';
+
 class ZSLeaves extends CommonObject
 {
 	/** @var string */
@@ -76,54 +78,32 @@ class ZSLeaves extends CommonObject
 	 */
 	public function create($user, $notrigger = 0)
 	{
-		global $conf;
+		return $this->savePeriod($user, 0);
+	}
 
+	private function savePeriod($user, $id)
+	{
 		$this->errors = array();
-		$error = 0;
-
-		$startTs = $this->normalizeDateValue($this->date_start);
-		$endTs = $this->normalizeDateValue($this->date_end);
-		if (empty($this->fk_user) || empty($this->fk_type) || !$startTs || !$endTs) {
+		$start = $this->normalizeDateValue($this->date_start);
+		$end = $this->normalizeDateValue($this->date_end);
+		if (!$start || !$end || empty($this->fk_user) || empty($this->fk_type)) {
 			$this->error = 'Missing required fields';
 			return -1;
 		}
-		$dayChangeHour = isset($this->day_change_hour) && $this->day_change_hour !== ''
-			? (int) $this->day_change_hour
-			: shiftplanner_get_day_change_hour();
-		$this->day_change_hour = $dayChangeHour;
-
-		$this->db->begin();
-
-		$sql = "INSERT INTO " . MAIN_DB_PREFIX . $this->table_element;
-		$sql .= " (fk_user, fk_type, date_start, date_end, halfday, minutes_total, description, day_change_hour, created_by, fk_user_modif, entity)";
-		$sql .= " VALUES (";
-		$sql .= (int) $this->fk_user . ", ";
-		$sql .= (int) $this->fk_type . ", ";
-		$sql .= "'" . $this->db->escape($this->db->idate($startTs)) . "', ";
-		$sql .= "'" . $this->db->escape($this->db->idate($endTs)) . "', ";
-		$sql .= (int) $this->halfday . ", ";
-		$sql .= (int) $this->minutes_total . ", ";
-		$sql .= ($this->description !== '' ? "'" . $this->db->escape($this->description) . "'" : "NULL") . ", ";
-		$sql .= (int) $dayChangeHour . ", ";
-		$sql .= (int) $user->id . ", ";
-		$sql .= (int) $user->id . ", ";
-		$sql .= (int) $conf->entity;
-		$sql .= ")";
-
-		if (!$this->db->query($sql)) {
-			$error++;
-			$this->errors[] = $this->db->lasterror();
-		} else {
-			$this->id = (int) $this->db->last_insert_id(MAIN_DB_PREFIX . $this->table_element, 'rowid');
-		}
-
-		if ($error) {
-			$this->db->rollback();
+		$this->day_change_hour = $this->day_change_hour ?? shiftplanner_get_day_change_hour();
+		$data = array(
+			'fk_user' => $this->fk_user, 'fk_type' => $this->fk_type,
+			'date_start' => $this->db->idate($start), 'date_end' => $this->db->idate($end),
+			'halfday' => $this->halfday, 'minutes_total' => $this->minutes_total,
+			'description' => (string) $this->description, 'day_change_hour' => $this->day_change_hour,
+		);
+		try {
+			$this->id = KreaFlowLeaveWriter::save($this->db, $user, $data, $id);
+		} catch (Throwable $e) {
+			$this->error = KreaFlowLeaveWriter::message($e);
 			return -1;
 		}
-
-		$this->db->commit();
-		return $this->id;
+		return $id ? 1 : $this->id;
 	}
 
 	/**
@@ -186,40 +166,7 @@ class ZSLeaves extends CommonObject
 	 */
 	public function update($user, $notrigger = 0)
 	{
-		global $conf;
-
-		if (empty($this->id)) {
-			return -1;
-		}
-
-		$startTs = $this->normalizeDateValue($this->date_start);
-		$endTs = $this->normalizeDateValue($this->date_end);
-		if (!$startTs || !$endTs) {
-			$this->error = 'Invalid dates';
-			return -1;
-		}
-
-		$sql = "UPDATE " . MAIN_DB_PREFIX . $this->table_element . " SET";
-		$sql .= " fk_user = " . (int) $this->fk_user . ",";
-		$sql .= " fk_type = " . (int) $this->fk_type . ",";
-		$sql .= " date_start = '" . $this->db->escape($this->db->idate($startTs)) . "',";
-		$sql .= " date_end = '" . $this->db->escape($this->db->idate($endTs)) . "',";
-		$sql .= " halfday = " . (int) $this->halfday . ",";
-		$sql .= " minutes_total = " . (int) $this->minutes_total . ",";
-		$sql .= " description = " . ($this->description !== '' ? "'" . $this->db->escape($this->description) . "'" : "NULL") . ",";
-		if (isset($this->day_change_hour) && $this->day_change_hour !== '') {
-			$sql .= " day_change_hour = " . (int) $this->day_change_hour . ",";
-		}
-		$sql .= " fk_user_modif = " . (int) $user->id;
-		$sql .= " WHERE rowid = " . (int) $this->id;
-		$sql .= " AND (entity IS NULL OR entity IN (0, " . ((int) $conf->entity) . "))";
-
-		if (!$this->db->query($sql)) {
-			$this->error = $this->db->lasterror();
-			return -1;
-		}
-
-		return 1;
+		return empty($this->id) ? -1 : $this->savePeriod($user, (int) $this->id);
 	}
 
 	/**
